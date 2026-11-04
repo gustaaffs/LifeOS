@@ -94,7 +94,7 @@
     },
     "2026-11": {
       "salaryGus": 2500,
-      "salaryMaria": 4000
+      "salaryMaria": 4200
     }
   },
   "entries": [
@@ -397,6 +397,13 @@
       "cardId": "bxbc0a7",
       "month": "2026-11",
       "value": 606.41,
+      "note": ""
+    },
+    {
+      "id": "okjctgj9d6",
+      "cardId": "qqsr3a8",
+      "month": "2026-11",
+      "value": 3455.68,
       "note": ""
     }
   ],
