@@ -95,6 +95,13 @@
     "2026-11": {
       "salaryGus": 2500,
       "salaryMaria": 4200
+    },
+    "2026-12": {
+      "salaryGus": 4000,
+      "salaryMaria": 2500,
+      "recurOverrides": {
+        "2hqg864": 70
+      }
     }
   },
   "entries": [
@@ -404,6 +411,27 @@
       "cardId": "qqsr3a8",
       "month": "2026-11",
       "value": 3455.68,
+      "note": ""
+    },
+    {
+      "id": "ff15hjgjot",
+      "cardId": "9che2rf",
+      "month": "2026-12",
+      "value": 688.44,
+      "note": ""
+    },
+    {
+      "id": "mxg4amc2x1",
+      "cardId": "bxbc0a7",
+      "month": "2026-12",
+      "value": 490.42,
+      "note": ""
+    },
+    {
+      "id": "azzf33e6tp",
+      "cardId": "9q0i9wu",
+      "month": "2026-12",
+      "value": 372.94,
       "note": ""
     }
   ],
