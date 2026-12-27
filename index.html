@@ -3,834 +3,219 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Life OS — Gestão Integrada do Casal</title>
-  
-  <!-- PWA & Mobile Web App Meta Tags -->
+  <title>Life OS — Gestão do Casal</title>
+
+  <!-- PWA & Mobile -->
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512.png">
+  <link rel="icon" href="icons/icon-192.png">
   <meta name="theme-color" content="#09090b">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Life OS">
 
-  <!-- Favicon -->
-  <link rel="icon" href="icons/icon-192.png">
-  
-  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              gold: '#e0be70',
-              accent: '#d9b86c'
-            }
-          }
-        }
-      }
-    }
-  </script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Lucide Icons & Chart.js -->
+  <!-- Icons & Charts -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-  <!-- Estilos Customizados & Design System -->
-  <link rel="stylesheet" href="css/style.css">
+  <!-- Design System Autoral -->
+  <link rel="stylesheet" href="css/app.css">
 </head>
-<body class="bg-[#09090b] text-[#f4f4f5] antialiased min-h-screen selection:bg-amber-400/20 selection:text-amber-200">
+<body>
 
-  <div class="app-container">
-    <!-- SIDEBAR (DESKTOP) -->
-    <aside class="app-sidebar">
-      <div class="sidebar-brand">
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <div class="brand-mark">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="12 2 22 12 12 22 2 12 12 2"></polygon>
-                <circle cx="12" cy="12" r="2.2" fill="currentColor"></circle>
-              </svg>
-            </div>
-            <div class="min-w-0">
-              <div class="font-bold text-[14.5px] tracking-tight text-white flex items-center gap-1.5 leading-none">
-                Life OS
-                <span class="text-[9.5px] bg-white/[0.06] text-zinc-400 font-mono px-1.5 py-0.5 rounded border border-white/[0.08]">v3</span>
-              </div>
-              <div class="text-[11px] text-zinc-500 mt-1 truncate" id="sidebarBrandSub">Gus & Maria</div>
-            </div>
+  <div class="shell">
+    <!-- SIDEBAR DESKTOP -->
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <div class="brand">
+          <div class="brand-mark">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 22 12 12 22 2 12 12 2"></polygon>
+              <circle cx="12" cy="12" r="2.2" fill="currentColor"></circle>
+            </svg>
           </div>
-          <div class="couple-avatars shrink-0" title="Espaço compartilhado">
-            <span class="couple-avatar couple-avatar-1" id="sidebarAvatar1">G</span>
-            <span class="couple-avatar couple-avatar-2" id="sidebarAvatar2">M</span>
+          <div class="min-w-0">
+            <div class="brand-title">Life OS <span class="brand-ver">4.0</span></div>
+            <div class="brand-sub truncate" id="brandSub">Gus &amp; Maria</div>
           </div>
+        </div>
+        <div class="avatars" title="Espaço compartilhado">
+          <span class="avatar avatar-1" id="avatar1">G</span>
+          <span class="avatar avatar-2" id="avatar2">M</span>
         </div>
       </div>
 
-      <nav class="flex-1 px-2.5 py-3 overflow-y-auto space-y-0.5">
-        <div class="nav-group-label">Visão Geral</div>
-        <div class="nav-link active" data-page="hoje" onclick="showPage('hoje')">
-          <i data-lucide="layout-grid" class="w-4 h-4"></i>
-          <span>Hoje</span>
-        </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">Principal</div>
+        <button type="button" class="nav-item active" data-route="inicio" onclick="navigate('inicio')">
+          <i data-lucide="layout-grid"></i>
+          <span>Início</span>
+        </button>
+        <button type="button" class="nav-item" data-route="financas" onclick="navigate('financas')">
+          <i data-lucide="wallet"></i>
+          <span>Salários &amp; Renda</span>
+        </button>
+        <button type="button" class="nav-item" data-route="recorrentes" onclick="navigate('recorrentes')">
+          <i data-lucide="repeat"></i>
+          <span>Recorrentes</span>
+          <span class="nav-pill hidden" id="navRecurBadge"></span>
+        </button>
+        <button type="button" class="nav-item" data-route="cartoes" onclick="navigate('cartoes')">
+          <i data-lucide="credit-card"></i>
+          <span>Cartões</span>
+        </button>
 
-        <div class="nav-group-label">Módulos</div>
-        <div class="nav-link" data-page="financas" onclick="showPage('financas')">
-          <i data-lucide="wallet" class="w-4 h-4"></i>
-          <span>Finanças</span>
-        </div>
-        <div class="nav-link" data-page="viagens" onclick="showPage('viagens')">
-          <i data-lucide="plane" class="w-4 h-4"></i>
+        <div class="nav-section">Vida &amp; Metas</div>
+        <button type="button" class="nav-item" data-route="cofrinhos" onclick="navigate('cofrinhos')">
+          <i data-lucide="piggy-bank"></i>
+          <span>Cofrinhos</span>
+        </button>
+        <button type="button" class="nav-item" data-route="viagens" onclick="navigate('viagens')">
+          <i data-lucide="plane"></i>
           <span>Viagens</span>
-        </div>
-        <div class="nav-link" data-page="casa" onclick="showPage('casa')">
-          <i data-lucide="check-square" class="w-4 h-4"></i>
-          <span>Casa & Rotina</span>
-        </div>
-        <div class="nav-link" data-page="estudos" onclick="showPage('estudos')">
-          <i data-lucide="book-open" class="w-4 h-4"></i>
-          <span>Estudos & Foco</span>
-        </div>
+        </button>
+        <button type="button" class="nav-item" data-route="tarefas" onclick="navigate('tarefas')">
+          <i data-lucide="check-square"></i>
+          <span>Tarefas</span>
+          <span class="nav-pill hidden" id="navTasksBadge"></span>
+        </button>
 
-        <div class="nav-group-label">Sistema</div>
-        <div class="nav-link" data-page="config" onclick="showPage('config')">
-          <i data-lucide="settings" class="w-4 h-4"></i>
+        <div class="nav-section">Sistema</div>
+        <button type="button" class="nav-item" data-route="config" onclick="navigate('config')">
+          <i data-lucide="settings"></i>
           <span>Configurações</span>
-        </div>
+        </button>
       </nav>
 
-      <!-- Sync Status Card Footer -->
-      <div class="sidebar-sync-card">
-        <div class="flex items-center justify-between mb-2.5">
-          <div class="flex items-center gap-2 text-[11px] font-mono text-zinc-400">
-            <div class="w-2 h-2 rounded-full bg-emerald-400" id="syncDot"></div>
+      <!-- Sync Card -->
+      <div class="sidebar-sync">
+        <div class="sync-head">
+          <div class="sync-status">
+            <span class="sync-dot" id="syncDot"></span>
             <span id="syncText" class="truncate">Pronto</span>
           </div>
-          <i data-lucide="github" class="w-3.5 h-3.5 text-zinc-600"></i>
+          <i data-lucide="github" style="width:14px;height:14px;color:var(--text-4);"></i>
         </div>
-        <div class="grid grid-cols-2 gap-1.5">
-          <button class="btn btn-secondary btn-sm text-[11.5px] py-1.5" onclick="pullFromGitHub()" title="Puxar dados atualizados do GitHub">
-            <i data-lucide="download-cloud" data-sync-icon class="w-3.5 h-3.5 text-sky-400"></i> Puxar
+        <div class="sync-actions">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="pullFromGitHub()" title="Puxar dados do GitHub">
+            <i data-lucide="download-cloud" data-sync-icon class="text-blue"></i> Puxar
           </button>
-          <button data-push-btn class="btn btn-secondary btn-sm text-[11.5px] py-1.5" onclick="pushToGitHub()" title="Enviar alterações locais para o GitHub">
-            <i data-lucide="upload-cloud" data-sync-icon class="w-3.5 h-3.5 text-amber-300"></i> Enviar
+          <button type="button" data-push-btn class="btn btn-secondary btn-sm" onclick="pushToGitHub()" title="Enviar dados ao GitHub">
+            <i data-lucide="upload-cloud" data-sync-icon class="text-gold"></i> Enviar
           </button>
         </div>
       </div>
     </aside>
 
     <!-- ÁREA PRINCIPAL -->
-    <main class="app-main">
-      <!-- TOPBAR STICKY -->
-      <header class="app-topbar">
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="topbar-breadcrumb text-xs text-zinc-500 font-medium">Life OS</span>
-          <span class="topbar-breadcrumb text-xs text-zinc-700">/</span>
-          <h2 class="text-[14.5px] font-semibold text-white tracking-tight truncate" id="topbarPageTitle">Hoje</h2>
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="crumb">Life OS</span>
+          <span class="crumb">/</span>
+          <h2 class="topbar-title truncate" id="topbarTitle">Início</h2>
         </div>
 
-        <div class="flex items-center gap-2">
-          <!-- Navegador de Mês (Finanças) -->
-          <div class="flex items-center gap-0.5 bg-[#121217] border border-white/[0.08] rounded-lg p-0.5" id="topbarMonthNav">
-            <button class="btn btn-ghost btn-icon w-7 h-7 text-zinc-400 hover:text-white" onclick="changeMonth(-1)" title="Mês anterior" aria-label="Mês anterior">
-              <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+        <div class="topbar-right">
+          <div class="month-picker" id="topbarMonthPicker">
+            <button type="button" class="btn btn-ghost btn-icon" style="width:28px;height:28px;" onclick="changeMonth(-1)" title="Mês anterior" aria-label="Mês anterior">
+              <i data-lucide="chevron-left"></i>
             </button>
-            <div class="px-2 text-[11.5px] font-mono font-medium text-zinc-200 min-w-[118px] text-center" id="monthDisplayLabel">
+            <div class="month-label" id="monthDisplay" onclick="resetToCurrentMonth()" title="Clique para voltar ao mês atual">
               Dezembro 2026
             </div>
-            <button class="btn btn-ghost btn-icon w-7 h-7 text-zinc-400 hover:text-white" onclick="changeMonth(1)" title="Próximo mês" aria-label="Próximo mês">
-              <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            <button type="button" class="btn btn-ghost btn-icon" style="width:28px;height:28px;" onclick="changeMonth(1)" title="Próximo mês" aria-label="Próximo mês">
+              <i data-lucide="chevron-right"></i>
             </button>
           </div>
 
-          <!-- Botões rápidos mobile (Sync + Config) -->
-          <div class="flex md:hidden items-center gap-1">
-            <button class="btn btn-secondary btn-icon w-8 h-8" onclick="pullFromGitHub()" title="Puxar dados do GitHub" aria-label="Puxar dados do GitHub">
-              <i data-lucide="download-cloud" data-sync-icon class="w-3.5 h-3.5 text-sky-400"></i>
+          <!-- Ações rápidas Mobile -->
+          <div class="mobile-only" style="align-items:center;gap:6px;">
+            <button type="button" class="btn btn-secondary btn-icon" onclick="pullFromGitHub()" title="Puxar do GitHub" aria-label="Puxar do GitHub">
+              <i data-lucide="download-cloud" data-sync-icon class="text-blue"></i>
             </button>
-            <button id="syncBtnMobile" data-push-btn class="btn btn-secondary btn-icon w-8 h-8" onclick="pushToGitHub()" title="Enviar alterações para o GitHub" aria-label="Enviar alterações para o GitHub">
-              <i data-lucide="upload-cloud" data-sync-icon class="w-3.5 h-3.5 text-amber-300"></i>
-            </button>
-            <button class="btn btn-ghost btn-icon w-8 h-8" onclick="showPage('config')" title="Configurações" aria-label="Configurações">
-              <i data-lucide="settings" class="w-4 h-4 text-zinc-400"></i>
+            <button type="button" data-push-btn class="btn btn-secondary btn-icon" onclick="pushToGitHub()" title="Enviar ao GitHub" aria-label="Enviar ao GitHub">
+              <i data-lucide="upload-cloud" data-sync-icon class="text-gold"></i>
             </button>
           </div>
         </div>
       </header>
 
-      <!-- CONTEÚDO DINÂMICO -->
-      <div class="p-4 md:px-8 md:py-7 max-w-6xl w-full mx-auto">
-        
-        <!-- PÁGINA 0: HOJE (VISÃO GERAL) -->
-        <section class="app-page-section" data-page="hoje">
-          <div id="homeTabContent"></div>
-        </section>
-
-        <!-- PÁGINA 1: FINANÇAS -->
-        <section class="app-page-section hidden" data-page="financas">
-          <!-- Sub-abas de Finanças (Segmented Pill Control) -->
-          <div class="sub-tabs-bar">
-            <button class="fin-tab-btn nav-link active" data-tab="dashboard" onclick="switchFinTab('dashboard')">
-              <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> Dashboard
-            </button>
-            <button class="fin-tab-btn nav-link" data-tab="lancamentos" onclick="switchFinTab('lancamentos')">
-              <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i> Lançamentos
-            </button>
-            <button class="fin-tab-btn nav-link" data-tab="cartao" onclick="switchFinTab('cartao')">
-              <i data-lucide="credit-card" class="w-3.5 h-3.5"></i> Cartão
-            </button>
-            <button class="fin-tab-btn nav-link" data-tab="orcamento" onclick="switchFinTab('orcamento')">
-              <i data-lucide="pie-chart" class="w-3.5 h-3.5"></i> Orçamento
-            </button>
-            <button class="fin-tab-btn nav-link" data-tab="metas" onclick="switchFinTab('metas')">
-              <i data-lucide="piggy-bank" class="w-3.5 h-3.5"></i> Metas
-            </button>
-          </div>
-
-          <div id="finTabContent"></div>
-        </section>
-
-        <!-- PÁGINA 2: VIAGENS (NOVO MÓDULO) -->
-        <section class="app-page-section hidden" data-page="viagens">
-          <div id="travelModuleContainer"></div>
-        </section>
-
-        <!-- PÁGINA 3: CASA & ROTINA -->
-        <section class="app-page-section hidden" data-page="casa">
-          <div id="tasksTabContent"></div>
-        </section>
-
-        <!-- PÁGINA 4: ESTUDOS & POMODORO -->
-        <section class="app-page-section hidden" data-page="estudos">
-          <div id="studyTabContent"></div>
-        </section>
-
-        <!-- PÁGINA 5: CONFIGURAÇÕES -->
-        <section class="app-page-section hidden" data-page="config">
-          <div id="configTabContent"></div>
-        </section>
-
-      </div>
+      <div class="content" id="viewRoot"></div>
     </main>
   </div>
 
-  <!-- NAVEGAÇÃO INFERIOR MOBILE -->
-  <nav class="mobile-bottom-nav">
-    <div class="mobile-nav-item active" data-page="hoje" onclick="showPage('hoje')">
-      <i data-lucide="sparkles" class="w-5 h-5"></i>
-      <span>Hoje</span>
-    </div>
-    <div class="mobile-nav-item" data-page="financas" onclick="showPage('financas')">
-      <i data-lucide="wallet" class="w-5 h-5"></i>
-      <span>Finanças</span>
-    </div>
-    <div class="mobile-nav-item" data-page="viagens" onclick="showPage('viagens')">
-      <i data-lucide="plane" class="w-5 h-5"></i>
+  <!-- BOTTOM DOCK MOBILE -->
+  <nav class="mobile-dock" aria-label="Navegação principal">
+    <button type="button" class="dock-item active" data-route="inicio" onclick="navigate('inicio')">
+      <i data-lucide="layout-grid"></i>
+      <span>Início</span>
+    </button>
+    <button type="button" class="dock-item" data-route="financas" onclick="navigate('financas')">
+      <i data-lucide="wallet"></i>
+      <span>Renda</span>
+    </button>
+    <button type="button" class="dock-item" data-route="cartoes" onclick="navigate('cartoes')">
+      <i data-lucide="credit-card"></i>
+      <span>Cartões</span>
+    </button>
+    <button type="button" class="dock-item" data-route="viagens" onclick="navigate('viagens')">
+      <i data-lucide="plane"></i>
       <span>Viagens</span>
-    </div>
-    <div class="mobile-nav-item" data-page="casa" onclick="showPage('casa')">
-      <i data-lucide="home" class="w-5 h-5"></i>
-      <span>Casa</span>
-    </div>
-    <div class="mobile-nav-item" data-page="estudos" onclick="showPage('estudos')">
-      <i data-lucide="book-open" class="w-5 h-5"></i>
-      <span>Estudos</span>
-    </div>
+    </button>
+    <button type="button" class="dock-item" data-route="mais" onclick="openMobileMoreSheet()">
+      <i data-lucide="menu"></i>
+      <span>Mais</span>
+    </button>
   </nav>
 
-  <!-- ===================== MODAIS ===================== -->
+  <!-- MODAL / BOTTOM SHEET DINÂMICO -->
+  <div class="modal-backdrop" id="appModal"></div>
 
-  <!-- Modal: Nova / Editar Viagem -->
-  <div class="modal-backdrop" id="modalTrip">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 class="font-bold text-white text-base" id="tripModalTitle">Nova Viagem</h3>
-        <button class="btn btn-ghost btn-sm" onclick="closeModal('modalTrip')"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <form id="tripForm" onsubmit="saveTripSubmit(event)">
-        <input type="hidden" id="tripIdField">
-        <div class="modal-body space-y-4">
-          <div>
-            <label class="form-label">Nome da Viagem</label>
-            <input type="text" id="tripName" placeholder="Ex: Viagem Itália, Praia em Ubatuba" class="form-control" required>
-          </div>
-          <div>
-            <label class="form-label">Destino / Cidades</label>
-            <input type="text" id="tripDestination" placeholder="Ex: Roma, Florença, Veneza" class="form-control">
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="form-label">Data de Início</label>
-              <input type="date" id="tripStartDate" class="form-control text-xs">
-            </div>
-            <div>
-              <label class="form-label">Data de Retorno</label>
-              <input type="date" id="tripEndDate" class="form-control text-xs">
-            </div>
-          </div>
-          <div>
-            <label class="form-label">Orçamento Previsto (R$)</label>
-            <input type="number" step="0.01" id="tripBudget" placeholder="0.00" class="form-control">
-          </div>
-          <div>
-            <label class="form-label">Anotações / Roteiro (Opcional)</label>
-            <textarea id="tripNotes" rows="2" placeholder="Hospedagem reservada, pontos turísticos..." class="form-control text-xs"></textarea>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalTrip')">Cancelar</button>
-          <button type="submit" class="btn btn-primary btn-sm">Salvar Viagem</button>
-        </div>
-      </form>
-    </div>
-  </div>
+  <!-- TOAST STACK -->
+  <div class="toast-stack" id="toastStack"></div>
 
-  <!-- Modal: Novo Gasto de Viagem -->
-  <div class="modal-backdrop" id="modalTripExpense">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 class="font-bold text-white text-base">Lançar Despesa de Viagem</h3>
-        <button class="btn btn-ghost btn-sm" onclick="closeModal('modalTripExpense')"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <form id="tripExpenseForm" onsubmit="saveTripExpenseSubmit(event)">
-        <input type="hidden" id="tripExpenseTripId">
-        <div class="modal-body space-y-4">
-          <div>
-            <label class="form-label">Descrição do Gasto</label>
-            <input type="text" id="tripExpenseDesc" placeholder="Ex: Gasolina posto Ipiranga, Jantar pizzaria" class="form-control" required>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="form-label">Valor (R$)</label>
-              <input type="number" step="0.01" id="tripExpenseAmount" placeholder="0.00" class="form-control" required>
-            </div>
-            <div>
-              <label class="form-label">Data</label>
-              <input type="date" id="tripExpenseDate" class="form-control text-xs">
-            </div>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="form-label">Categoria</label>
-              <select id="tripExpenseCategory" class="form-control text-xs">
-                <option value="combustivel">⛽ Combustível / Transporte</option>
-                <option value="hospedagem">🏨 Hospedagem</option>
-                <option value="alimentacao">🍽️ Alimentação</option>
-                <option value="passeio">🎟️ Passeios & Lazer</option>
-                <option value="compras">🛍️ Compras & Souvenirs</option>
-                <option value="outros">📦 Outros</option>
-              </select>
-            </div>
-            <div>
-              <label class="form-label">Pago por</label>
-              <select id="tripExpensePayer" class="form-control text-xs">
-                <option value="gus">Gus</option>
-                <option value="maria">Maria</option>
-                <option value="casal">Casal (Conjunto)</option>
-              </select>
-            </div>
-          </div>
-          <div>
-            <label class="form-label">Observações (Opcional)</label>
-            <input type="text" id="tripExpenseNotes" placeholder="Ex: Dividido no cartão" class="form-control text-xs">
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalTripExpense')">Cancelar</button>
-          <button type="submit" class="btn btn-primary btn-sm">Salvar Despesa</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: Editar Salários (Padrão Global vs Mensal) -->
-  <div class="modal-backdrop" id="modalSalaries">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 class="font-bold text-white text-base flex items-center gap-2">
-          <i data-lucide="wallet" class="w-4 h-4 text-amber-400"></i> Gestão de Salários & Renda
-        </h3>
-        <button class="btn btn-ghost btn-sm" onclick="closeModal('modalSalaries')"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-
-      <!-- Seletor de Escopo: Global vs Mensal -->
-      <div class="p-4 pb-0">
-        <div class="grid grid-cols-2 gap-2 p-1 bg-slate-900 border border-slate-800 rounded-xl">
-          <button type="button" id="btnSalScopeGlobal" class="py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition text-slate-400" onclick="switchSalModalTab('global')">
-            <i data-lucide="globe" class="w-3.5 h-3.5"></i> 1. Salário Global (Todo Mês)
-          </button>
-          <button type="button" id="btnSalScopeMonth" class="py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition text-slate-400" onclick="switchSalModalTab('month')">
-            <i data-lucide="calendar" class="w-3.5 h-3.5"></i> 2. Apenas neste Mês
-          </button>
-        </div>
-      </div>
-
-      <div class="modal-body space-y-4">
-        <!-- ABA 1: SALÁRIO GLOBAL (Salva para todo mês) -->
-        <div id="salViewGlobal" class="space-y-4">
-          <div class="p-3.5 rounded-xl bg-sky-500/10 border border-sky-500/20 text-xs text-sky-300 leading-relaxed">
-            <i data-lucide="info" class="w-3.5 h-3.5 inline mr-1 text-sky-400"></i>
-            O <strong>Salário Global</strong> é a renda fixa que se repete automaticamente em todos os meses. Altere aqui quando houver aumento salarial permanente ou reajuste.
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="form-label" id="lblDefSalGus">Salário Padrão Gus (R$)</label>
-              <input type="number" step="0.01" id="inputDefSalGus" placeholder="0.00" class="form-control text-sm font-mono">
-            </div>
-            <div>
-              <label class="form-label" id="lblDefSalMaria">Salário Padrão Maria (R$)</label>
-              <input type="number" step="0.01" id="inputDefSalMaria" placeholder="0.00" class="form-control text-sm font-mono">
-            </div>
-          </div>
-
-          <div class="pt-2">
-            <button type="button" class="btn btn-primary btn-sm w-full" onclick="saveGlobalSalary()">
-              <i data-lucide="check" class="w-4 h-4"></i> Salvar Salário Global (Para Todo Mês)
-            </button>
-          </div>
-        </div>
-
-        <!-- ABA 2: SALÁRIO APENAS DESTE MÊS (Exceção) -->
-        <div id="salViewMonth" class="space-y-4 hidden">
-          <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-300 leading-relaxed">
-            <i data-lucide="calendar-check" class="w-3.5 h-3.5 inline mr-1 text-amber-400"></i>
-            Ajuste para <strong id="salMonthTitle"></strong>: altere se neste mês específico você recebeu horas extras, comissões, bônus, 13º, férias ou descontos.
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="form-label" id="lblMonthSalGus">Renda Gus neste mês (R$)</label>
-              <input type="number" step="0.01" id="inputMonthSalGus" placeholder="0.00" class="form-control text-sm font-mono">
-            </div>
-            <div>
-              <label class="form-label" id="lblMonthSalMaria">Renda Maria neste mês (R$)</label>
-              <input type="number" step="0.01" id="inputMonthSalMaria" placeholder="0.00" class="form-control text-sm font-mono">
-            </div>
-          </div>
-
-          <div class="space-y-2 pt-2">
-            <button type="button" class="btn btn-primary btn-sm w-full" onclick="saveMonthSalary()">
-              <i data-lucide="check" class="w-4 h-4"></i> Salvar Apenas para este Mês
-            </button>
-            <button type="button" class="btn btn-secondary btn-sm w-full text-xs text-slate-300 hover:text-white" onclick="resetMonthSalariesToDefault()">
-              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-amber-400"></i> Limpar Ajuste e Usar Salário Global
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div class="modal-footer">
-        <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalSalaries')">Fechar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Novo Lançamento (Receita ou Despesa) -->
-  <div class="modal-backdrop" id="modalEntry">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 class="font-bold text-white text-base flex items-center gap-2">
-          <i data-lucide="arrow-left-right" class="w-4 h-4 text-amber-400"></i> Novo Lançamento
-        </h3>
-        <button class="btn btn-ghost btn-sm" onclick="closeModal('modalEntry')"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <form id="entryForm" onsubmit="saveEntrySubmit(event)">
-        <div class="modal-body space-y-4">
-          <div class="grid grid-cols-2 gap-2 p-1 bg-slate-900 border border-slate-800 rounded-xl">
-            <button type="button" id="btnEntryTypeExpense" class="py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition bg-rose-500/20 text-rose-300 border border-rose-500/30" onclick="setEntryType('expense')">
-              <i data-lucide="arrow-down-circle" class="w-3.5 h-3.5"></i> Despesa
-            </button>
-            <button type="button" id="btnEntryTypeIncome" class="py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition text-slate-400 hover:text-white" onclick="setEntryType('income')">
-              <i data-lucide="arrow-up-circle" class="w-3.5 h-3.5"></i> Receita Extra
-            </button>
-          </div>
-          <input type="hidden" id="entryTypeField" value="expense">
-          <div>
-            <label class="form-label">Descrição</label>
-            <input type="text" id="entryName" placeholder="Ex: Mercado, Freelance, Farmácia" class="form-control" required>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="form-label">Valor (R$)</label>
-              <input type="number" step="0.01" min="0.01" id="entryAmount" placeholder="0.00" class="form-control font-mono" required>
-            </div>
-            <div>
-              <label class="form-label">Categoria</label>
-              <select id="entryCategory" class="form-control text-xs"></select>
-            </div>
-          </div>
-          <div>
-            <label class="form-label">Responsável</label>
-            <select id="entryOwner" class="form-control text-xs">
-              <option value="casal">Casal (Conjunto)</option>
-              <option value="gus">Gus</option>
-              <option value="maria">Maria</option>
-            </select>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalEntry')">Cancelar</button>
-          <button type="submit" class="btn btn-primary btn-sm">Salvar Lançamento</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: Nova Despesa Fixa / Recorrente -->
-  <div class="modal-backdrop" id="modalRecurring">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 class="font-bold text-white text-base flex items-center gap-2">
-          <i data-lucide="repeat" class="w-4 h-4 text-sky-400"></i> Nova Despesa Fixa
-        </h3>
-        <button class="btn btn-ghost btn-sm" onclick="closeModal('modalRecurring')"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <form id="recurringForm" onsubmit="saveRecurringSubmit(event)">
-        <div class="modal-body space-y-4">
-          <div>
-            <label class="form-label">Nome da Despesa Fixa</label>
-            <input type="text" id="recurName" placeholder="Ex: Aluguel, Internet, Condomínio" class="form-control" required>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="form-label">Valor Mensal Padrão (R$)</label>
-              <input type="number" step="0.01" min="0" id="recurAmount" placeholder="0.00" class="form-control font-mono" required>
-            </div>
-            <div>
-              <label class="form-label">Categoria</label>
-              <select id="recurCategory" class="form-control text-xs"></select>
-            </div>
-          </div>
-          <div>
-            <label class="form-label">Responsável</label>
-            <select id="recurOwner" class="form-control text-xs">
-              <option value="casal">Casal (Conjunto)</option>
-              <option value="gus">Gus</option>
-              <option value="maria">Maria</option>
-            </select>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalRecurring')">Cancelar</button>
-          <button type="submit" class="btn btn-primary btn-sm">Salvar Despesa Fixa</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: Ajustar Valor de Despesa Fixa neste Mês -->
-  <div class="modal-backdrop" id="modalRecurringValue">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 class="font-bold text-white text-base">Ajustar Valor no Mês</h3>
-        <button class="btn btn-ghost btn-sm" onclick="closeModal('modalRecurringValue')"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <form id="recurringValueForm" onsubmit="saveRecurringValueSubmit(event)">
-        <input type="hidden" id="recurValId">
-        <div class="modal-body space-y-4">
-          <p class="text-xs text-slate-400" id="recurValSubtitle">Ajuste o valor apenas para este mês.</p>
-          <div>
-            <label class="form-label">Novo Valor (R$)</label>
-            <input type="number" step="0.01" min="0" id="recurValAmount" class="form-control font-mono" required>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalRecurringValue')">Cancelar</button>
-          <button type="submit" class="btn btn-primary btn-sm">Salvar Ajuste</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: Novo Cartão -->
-  <div class="modal-backdrop" id="modalCard">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 class="font-bold text-white text-base flex items-center gap-2">
-          <i data-lucide="credit-card" class="w-4 h-4 text-amber-400"></i> Cadastrar Cartão
-        </h3>
-        <button class="btn btn-ghost btn-sm" onclick="closeModal('modalCard')"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <form id="cardForm" onsubmit="saveCardSubmit(event)">
-        <div class="modal-body space-y-4">
-          <div>
-            <label class="form-label">Nome do Cartão</label>
-            <input type="text" id="cardName" placeholder="Ex: Nubank, Itaú, Inter" class="form-control" required>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="form-label">Dia de Fechamento</label>
-              <input type="number" min="1" max="31" id="cardClosingDay" value="15" class="form-control font-mono" required>
-            </div>
-            <div>
-              <label class="form-label">Titular</label>
-              <select id="cardOwner" class="form-control text-xs">
-                <option value="casal">Casal (Conjunto)</option>
-                <option value="gus">Gus</option>
-                <option value="maria">Maria</option>
-              </select>
-            </div>
-          </div>
-          <div>
-            <label class="form-label">Cor de Identificação</label>
-            <input type="color" id="cardColor" value="#38bdf8" class="form-control h-10 p-1 cursor-pointer">
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalCard')">Cancelar</button>
-          <button type="submit" class="btn btn-primary btn-sm">Salvar Cartão</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: Lançar / Editar Fatura -->
-  <div class="modal-backdrop" id="modalInvoice">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 class="font-bold text-white text-base flex items-center gap-2">
-          <i data-lucide="file-plus" class="w-4 h-4 text-amber-400"></i> Lançar Fatura
-        </h3>
-        <button class="btn btn-ghost btn-sm" onclick="closeModal('modalInvoice')"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <form id="invoiceForm" onsubmit="saveInvoiceSubmit(event)">
-        <div class="modal-body space-y-4">
-          <p class="text-xs text-slate-400" id="invoiceMonthLabel">Fatura do mês</p>
-          <div>
-            <label class="form-label">Cartão</label>
-            <select id="invoiceCardId" class="form-control text-xs" required></select>
-          </div>
-          <div>
-            <label class="form-label">Valor da Fatura (R$)</label>
-            <input type="number" step="0.01" min="0" id="invoiceAmount" placeholder="0.00" class="form-control font-mono" required>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalInvoice')">Cancelar</button>
-          <button type="submit" class="btn btn-primary btn-sm">Salvar Fatura</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: Novo Cofrinho -->
-  <div class="modal-backdrop" id="modalCofrinho">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 class="font-bold text-white text-base flex items-center gap-2">
-          <i data-lucide="piggy-bank" class="w-4 h-4 text-emerald-400"></i> Criar Novo Cofrinho
-        </h3>
-        <button class="btn btn-ghost btn-sm" onclick="closeModal('modalCofrinho')"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <form id="cofrinhoForm" onsubmit="saveCofrinhoSubmit(event)">
-        <div class="modal-body space-y-4">
-          <div>
-            <label class="form-label">Nome da Meta / Cofrinho</label>
-            <input type="text" id="cofrinhoName" placeholder="Ex: Reserva de Emergência, Carro, Viagem" class="form-control" required>
-          </div>
-          <div>
-            <label class="form-label">Valor Total da Meta (R$)</label>
-            <input type="number" step="0.01" min="0" id="cofrinhoTarget" placeholder="0.00" class="form-control font-mono" required>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalCofrinho')">Cancelar</button>
-          <button type="submit" class="btn btn-primary btn-sm">Criar Cofrinho</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: Guardar Valor no Cofrinho -->
-  <div class="modal-backdrop" id="modalCofrinhoDeposit">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 class="font-bold text-white text-base flex items-center gap-2">
-          <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-400"></i> Guardar Valor
-        </h3>
-        <button class="btn btn-ghost btn-sm" onclick="closeModal('modalCofrinhoDeposit')"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <form id="cofrinhoDepositForm" onsubmit="saveCofrinhoDepositSubmit(event)">
-        <input type="hidden" id="depositCofrinhoId">
-        <div class="modal-body space-y-4">
-          <p class="text-xs text-slate-400" id="depositCofrinhoLabel">Registrar aporte no cofrinho.</p>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="form-label">Valor (R$)</label>
-              <input type="number" step="0.01" min="0.01" id="depositAmount" placeholder="0.00" class="form-control font-mono" required>
-            </div>
-            <div>
-              <label class="form-label">Data</label>
-              <input type="date" id="depositDate" class="form-control text-xs">
-            </div>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalCofrinhoDeposit')">Cancelar</button>
-          <button type="submit" class="btn btn-primary btn-sm">Registrar Aporte</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: Nova Tarefa da Casa -->
-  <div class="modal-backdrop" id="modalTask">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 class="font-bold text-white text-base flex items-center gap-2">
-          <i data-lucide="check-square" class="w-4 h-4 text-emerald-400"></i> Nova Tarefa
-        </h3>
-        <button class="btn btn-ghost btn-sm" onclick="closeModal('modalTask')"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <form id="taskForm" onsubmit="saveTaskSubmit(event)">
-        <div class="modal-body space-y-4">
-          <div>
-            <label class="form-label">Nome da Tarefa</label>
-            <input type="text" id="taskName" placeholder="Ex: Lavar louça, Compras de mercado" class="form-control" required>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="form-label">Responsável</label>
-              <select id="taskOwner" class="form-control text-xs">
-                <option value="casal">Casal (Conjunto)</option>
-                <option value="gus">Gus</option>
-                <option value="maria">Maria</option>
-              </select>
-            </div>
-            <div>
-              <label class="form-label">Frequência</label>
-              <select id="taskFreq" class="form-control text-xs" onchange="toggleTaskFreqFields(this.value)">
-                <option value="daily">Diária</option>
-                <option value="weekly">Semanal</option>
-                <option value="once">Pontual</option>
-              </select>
-            </div>
-          </div>
-          <div id="taskWeeklyDaysWrap" class="hidden">
-            <label class="form-label">Dias da Semana</label>
-            <div class="flex flex-wrap gap-2 text-xs">
-              <label class="flex items-center gap-1 bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-lg cursor-pointer"><input type="checkbox" name="taskDay" value="0"> Dom</label>
-              <label class="flex items-center gap-1 bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-lg cursor-pointer"><input type="checkbox" name="taskDay" value="1"> Seg</label>
-              <label class="flex items-center gap-1 bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-lg cursor-pointer"><input type="checkbox" name="taskDay" value="2"> Ter</label>
-              <label class="flex items-center gap-1 bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-lg cursor-pointer"><input type="checkbox" name="taskDay" value="3"> Qua</label>
-              <label class="flex items-center gap-1 bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-lg cursor-pointer"><input type="checkbox" name="taskDay" value="4"> Qui</label>
-              <label class="flex items-center gap-1 bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-lg cursor-pointer"><input type="checkbox" name="taskDay" value="5"> Sex</label>
-              <label class="flex items-center gap-1 bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-lg cursor-pointer"><input type="checkbox" name="taskDay" value="6"> Sáb</label>
-            </div>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div id="taskDateWrap" class="hidden">
-              <label class="form-label">Data</label>
-              <input type="date" id="taskDate" class="form-control text-xs">
-            </div>
-            <div>
-              <label class="form-label">Horário (Opcional)</label>
-              <input type="time" id="taskTime" class="form-control text-xs">
-            </div>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalTask')">Cancelar</button>
-          <button type="submit" class="btn btn-primary btn-sm">Salvar Tarefa</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: Lançar Sessão de Estudos -->
-  <div class="modal-backdrop" id="modalStudySession">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 class="font-bold text-white text-base flex items-center gap-2">
-          <i data-lucide="book-open" class="w-4 h-4 text-sky-400"></i> Lançar Horas de Estudo
-        </h3>
-        <button class="btn btn-ghost btn-sm" onclick="closeModal('modalStudySession')"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <form id="studySessionForm" onsubmit="saveManualStudySessionSubmit(event)">
-        <div class="modal-body space-y-4">
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="form-label">Pessoa</label>
-              <select id="studyPerson" class="form-control text-xs">
-                <option value="gus">Gus</option>
-                <option value="maria">Maria</option>
-              </select>
-            </div>
-            <div>
-              <label class="form-label">Horas Estudadas</label>
-              <input type="number" step="0.1" min="0.1" id="studyHours" placeholder="Ex: 1.5" class="form-control font-mono" required>
-            </div>
-          </div>
-          <div>
-            <label class="form-label">Data</label>
-            <input type="date" id="studyDate" class="form-control text-xs">
-          </div>
-          <div>
-            <label class="form-label">Assunto / Matéria (Opcional)</label>
-            <input type="text" id="studyNote" placeholder="Ex: Inglês, Python, Concurso" class="form-control">
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalStudySession')">Cancelar</button>
-          <button type="submit" class="btn btn-primary btn-sm">Registrar Sessão</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- TOAST CONTAINER -->
-  <div id="toastContainer" class="toast-container"></div>
-
-  <!-- SCRIPTS DA APLICAÇÃO -->
-  <script src="js/state.js"></script>
+  <!-- SCRIPTS MODULARES -->
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
   <script src="js/sync.js"></script>
-  <script src="js/home.js"></script>
-  <script src="js/finance.js"></script>
-  <script src="js/travel.js"></script>
-  <script src="js/tasks.js"></script>
-  <script src="js/study.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/views/overview.js"></script>
+  <script src="js/views/income.js"></script>
+  <script src="js/views/recurring.js"></script>
+  <script src="js/views/cards.js"></script>
+  <script src="js/views/cofrinhos.js"></script>
+  <script src="js/views/travel.js"></script>
+  <script src="js/views/tasks.js"></script>
+  <script src="js/views/settings.js"></script>
+  <script src="js/main.js"></script>
 
-  <!-- REGISTRO DO SERVICE WORKER (PWA) -->
+  <!-- PWA SERVICE WORKER -->
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js')
-          .then((reg) => console.log('Life OS Service Worker ativo:', reg.scope))
-          .catch((err) => console.log('Erro ao registrar SW:', err));
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
     }
 
-    // Captura evento de instalação para facilitar clique do usuário
     let deferredPrompt = null;
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
-      console.log('App pronto para instalação como PWA');
     });
 
     function promptInstallPWA() {
       if (deferredPrompt) {
         deferredPrompt.prompt();
-        deferredPrompt.userChoice.then((choiceResult) => {
-          if (choiceResult.outcome === 'accepted') {
-            console.log('Usuário aceitou instalar o app');
-          }
-          deferredPrompt = null;
-        });
+        deferredPrompt.userChoice.finally(() => { deferredPrompt = null; });
       } else {
-        alert('Para instalar:\n\nNo Chrome do celular, toque no menu de 3 pontinhos (⋮) no topo e escolha "Adicionar à tela inicial" ou "Instalar aplicativo".');
+        showToast('No Chrome/Safari do celular, use o menu e toque em "Adicionar à tela inicial".', 'info');
       }
     }
   </script>
