@@ -2,14 +2,14 @@
 <html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Life OS — Gestão Integrada do Casal</title>
   
   <!-- PWA & Mobile Web App Meta Tags -->
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512.png">
-  <meta name="theme-color" content="#0b0c10">
+  <meta name="theme-color" content="#09090b">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -32,8 +32,8 @@
         extend: {
           colors: {
             brand: {
-              gold: '#d4af37',
-              accent: '#c8a96e'
+              gold: '#e0be70',
+              accent: '#d9b86c'
             }
           }
         }
@@ -48,65 +48,82 @@
   <!-- Estilos Customizados & Design System -->
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body class="bg-[#0b0c10] text-[#f0f1f7] antialiased min-h-screen selection:bg-amber-500/20 selection:text-amber-300">
+<body class="bg-[#09090b] text-[#f4f4f5] antialiased min-h-screen selection:bg-amber-400/20 selection:text-amber-200">
 
   <div class="app-container">
     <!-- SIDEBAR (DESKTOP) -->
     <aside class="app-sidebar">
-      <div class="p-6 border-b border-white/[0.07]">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-600 to-amber-300 flex items-center justify-center text-slate-950 font-black shadow-lg shadow-amber-500/20">
-            ✦
-          </div>
-          <div>
-            <div class="font-extrabold text-base tracking-tight text-white flex items-center gap-1.5">
-              Life OS <span class="text-[10px] bg-amber-400/10 text-amber-300 font-mono px-1.5 py-0.5 rounded border border-amber-400/20">v2.0</span>
+      <div class="sidebar-brand">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="brand-mark">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 22 12 12 22 2 12 12 2"></polygon>
+                <circle cx="12" cy="12" r="2.2" fill="currentColor"></circle>
+              </svg>
             </div>
-            <div class="text-xs text-slate-400 font-mono mt-0.5" id="sidebarBrandSub">Gus & Maria</div>
+            <div class="min-w-0">
+              <div class="font-bold text-[14.5px] tracking-tight text-white flex items-center gap-1.5 leading-none">
+                Life OS
+                <span class="text-[9.5px] bg-white/[0.06] text-zinc-400 font-mono px-1.5 py-0.5 rounded border border-white/[0.08]">v3</span>
+              </div>
+              <div class="text-[11px] text-zinc-500 mt-1 truncate" id="sidebarBrandSub">Gus & Maria</div>
+            </div>
+          </div>
+          <div class="couple-avatars shrink-0" title="Espaço compartilhado">
+            <span class="couple-avatar couple-avatar-1" id="sidebarAvatar1">G</span>
+            <span class="couple-avatar couple-avatar-2" id="sidebarAvatar2">M</span>
           </div>
         </div>
       </div>
 
-      <nav class="flex-1 p-3 space-y-1.5 overflow-y-auto">
-        <div class="nav-link active" data-page="financas" onclick="showPage('financas')">
+      <nav class="flex-1 px-2.5 py-3 overflow-y-auto space-y-0.5">
+        <div class="nav-group-label">Visão Geral</div>
+        <div class="nav-link active" data-page="hoje" onclick="showPage('hoje')">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i>
+          <span>Hoje</span>
+        </div>
+
+        <div class="nav-group-label">Módulos</div>
+        <div class="nav-link" data-page="financas" onclick="showPage('financas')">
           <i data-lucide="wallet" class="w-4 h-4"></i>
           <span>Finanças</span>
         </div>
         <div class="nav-link" data-page="viagens" onclick="showPage('viagens')">
           <i data-lucide="plane" class="w-4 h-4"></i>
-          <span class="flex items-center justify-between flex-1">
-            Viagens
-            <span class="text-[10px] bg-emerald-500/20 text-emerald-300 font-mono px-1.5 py-0.2 rounded">Novo</span>
-          </span>
+          <span>Viagens</span>
         </div>
         <div class="nav-link" data-page="casa" onclick="showPage('casa')">
-          <i data-lucide="home" class="w-4 h-4"></i>
+          <i data-lucide="check-square" class="w-4 h-4"></i>
           <span>Casa & Rotina</span>
         </div>
         <div class="nav-link" data-page="estudos" onclick="showPage('estudos')">
           <i data-lucide="book-open" class="w-4 h-4"></i>
           <span>Estudos & Foco</span>
         </div>
+
+        <div class="nav-group-label">Sistema</div>
         <div class="nav-link" data-page="config" onclick="showPage('config')">
           <i data-lucide="settings" class="w-4 h-4"></i>
           <span>Configurações</span>
         </div>
       </nav>
 
-      <!-- Sync Status Footer -->
-      <div class="p-4 border-t border-white/[0.07] bg-slate-950/40">
-        <div class="flex items-center justify-between mb-3 text-xs font-mono text-slate-400">
-          <div class="flex items-center gap-2">
+      <!-- Sync Status Card Footer -->
+      <div class="sidebar-sync-card">
+        <div class="flex items-center justify-between mb-2.5">
+          <div class="flex items-center gap-2 text-[11px] font-mono text-zinc-400">
             <div class="w-2 h-2 rounded-full bg-emerald-400" id="syncDot"></div>
-            <span id="syncText">Pronto</span>
+            <span id="syncText" class="truncate">Pronto</span>
           </div>
+          <i data-lucide="github" class="w-3.5 h-3.5 text-zinc-600"></i>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <button class="btn btn-secondary btn-sm text-xs font-medium" onclick="pullFromGitHub()" title="Puxar dados atualizados do GitHub">
-            <i data-lucide="download-cloud" class="w-3.5 h-3.5 text-sky-400"></i> Puxar
+        <div class="grid grid-cols-2 gap-1.5">
+          <button class="btn btn-secondary btn-sm text-[11.5px] py-1.5" onclick="pullFromGitHub()" title="Puxar dados atualizados do GitHub">
+            <i data-lucide="download-cloud" data-sync-icon class="w-3.5 h-3.5 text-sky-400"></i> Puxar
           </button>
-          <button class="btn btn-secondary btn-sm text-xs font-medium" onclick="pushToGitHub()" title="Enviar alterações locais para o GitHub">
-            <i data-lucide="upload-cloud" class="w-3.5 h-3.5 text-amber-400"></i> Enviar
+          <button data-push-btn class="btn btn-secondary btn-sm text-[11.5px] py-1.5" onclick="pushToGitHub()" title="Enviar alterações locais para o GitHub">
+            <i data-lucide="upload-cloud" data-sync-icon class="w-3.5 h-3.5 text-amber-300"></i> Enviar
           </button>
         </div>
       </div>
@@ -116,59 +133,67 @@
     <main class="app-main">
       <!-- TOPBAR STICKY -->
       <header class="app-topbar">
-        <div class="flex items-center gap-3">
-          <h2 class="text-lg font-bold text-white tracking-tight" id="topbarPageTitle">Gestão Financeira</h2>
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="topbar-breadcrumb text-xs text-zinc-500 font-medium">Life OS</span>
+          <span class="topbar-breadcrumb text-xs text-zinc-700">/</span>
+          <h2 class="text-[14.5px] font-semibold text-white tracking-tight truncate" id="topbarPageTitle">Hoje</h2>
         </div>
 
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2">
           <!-- Navegador de Mês (Finanças) -->
-          <div class="flex items-center gap-1.5 bg-slate-900/90 border border-slate-800 rounded-xl p-1" id="topbarMonthNav">
-            <button class="btn btn-ghost btn-icon w-7 h-7 text-slate-400 hover:text-white" onclick="changeMonth(-1)" title="Mês anterior">
-              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          <div class="flex items-center gap-0.5 bg-[#121217] border border-white/[0.08] rounded-lg p-0.5" id="topbarMonthNav">
+            <button class="btn btn-ghost btn-icon w-7 h-7 text-zinc-400 hover:text-white" onclick="changeMonth(-1)" title="Mês anterior" aria-label="Mês anterior">
+              <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
             </button>
-            <div class="px-2 text-xs font-mono font-semibold text-slate-200 min-w-[110px] text-center" id="monthDisplayLabel">
-              Outubro 2026
+            <div class="px-2 text-[11.5px] font-mono font-medium text-zinc-200 min-w-[118px] text-center" id="monthDisplayLabel">
+              Dezembro 2026
             </div>
-            <button class="btn btn-ghost btn-icon w-7 h-7 text-slate-400 hover:text-white" onclick="changeMonth(1)" title="Próximo mês">
-              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            <button class="btn btn-ghost btn-icon w-7 h-7 text-zinc-400 hover:text-white" onclick="changeMonth(1)" title="Próximo mês" aria-label="Próximo mês">
+              <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
             </button>
           </div>
 
-          <!-- Botões de Sincronização (Puxar e Enviar) -->
-          <div class="flex items-center gap-1.5">
-            <button class="btn btn-secondary btn-sm text-xs py-1.5 px-2.5 flex items-center gap-1.5" onclick="pullFromGitHub()" title="Puxar dados do GitHub">
-              <i data-lucide="download-cloud" class="w-3.5 h-3.5 text-sky-400"></i>
-              <span class="hidden sm:inline">Puxar</span>
+          <!-- Botões rápidos mobile (Sync + Config) -->
+          <div class="flex md:hidden items-center gap-1">
+            <button class="btn btn-secondary btn-icon w-8 h-8" onclick="pullFromGitHub()" title="Puxar dados do GitHub" aria-label="Puxar dados do GitHub">
+              <i data-lucide="download-cloud" data-sync-icon class="w-3.5 h-3.5 text-sky-400"></i>
             </button>
-            <button id="syncBtnMobile" class="btn btn-secondary btn-sm text-xs py-1.5 px-2.5 flex items-center gap-1.5" onclick="pushToGitHub()" title="Enviar alterações para o GitHub">
-              <i data-lucide="upload-cloud" class="w-3.5 h-3.5 text-amber-400"></i>
-              <span class="hidden sm:inline">Enviar</span>
+            <button id="syncBtnMobile" data-push-btn class="btn btn-secondary btn-icon w-8 h-8" onclick="pushToGitHub()" title="Enviar alterações para o GitHub" aria-label="Enviar alterações para o GitHub">
+              <i data-lucide="upload-cloud" data-sync-icon class="w-3.5 h-3.5 text-amber-300"></i>
+            </button>
+            <button class="btn btn-ghost btn-icon w-8 h-8" onclick="showPage('config')" title="Configurações" aria-label="Configurações">
+              <i data-lucide="settings" class="w-4 h-4 text-zinc-400"></i>
             </button>
           </div>
         </div>
       </header>
 
       <!-- CONTEÚDO DINÂMICO -->
-      <div class="p-4 md:p-8 max-w-7xl w-full mx-auto">
+      <div class="p-4 md:px-8 md:py-7 max-w-6xl w-full mx-auto">
         
+        <!-- PÁGINA 0: HOJE (VISÃO GERAL) -->
+        <section class="app-page-section" data-page="hoje">
+          <div id="homeTabContent"></div>
+        </section>
+
         <!-- PÁGINA 1: FINANÇAS -->
-        <section class="app-page-section" data-page="financas">
-          <!-- Sub-abas de Finanças -->
-          <div class="flex items-center gap-2 overflow-x-auto pb-2 mb-6 border-b border-white/[0.07]">
-            <button class="fin-tab-btn nav-link active py-2 px-4 rounded-lg text-xs" data-tab="dashboard" onclick="switchFinTab('dashboard')">
+        <section class="app-page-section hidden" data-page="financas">
+          <!-- Sub-abas de Finanças (Segmented Pill Control) -->
+          <div class="sub-tabs-bar">
+            <button class="fin-tab-btn nav-link active" data-tab="dashboard" onclick="switchFinTab('dashboard')">
               <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> Dashboard
             </button>
-            <button class="fin-tab-btn nav-link py-2 px-4 rounded-lg text-xs" data-tab="lancamentos" onclick="switchFinTab('lancamentos')">
+            <button class="fin-tab-btn nav-link" data-tab="lancamentos" onclick="switchFinTab('lancamentos')">
               <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i> Lançamentos
             </button>
-            <button class="fin-tab-btn nav-link py-2 px-4 rounded-lg text-xs" data-tab="cartao" onclick="switchFinTab('cartao')">
+            <button class="fin-tab-btn nav-link" data-tab="cartao" onclick="switchFinTab('cartao')">
               <i data-lucide="credit-card" class="w-3.5 h-3.5"></i> Cartão
             </button>
-            <button class="fin-tab-btn nav-link py-2 px-4 rounded-lg text-xs" data-tab="orcamento" onclick="switchFinTab('orcamento')">
-              <i data-lucide="pie-chart" class="w-3.5 h-3.5"></i> Orçamento (Potes)
+            <button class="fin-tab-btn nav-link" data-tab="orcamento" onclick="switchFinTab('orcamento')">
+              <i data-lucide="pie-chart" class="w-3.5 h-3.5"></i> Orçamento
             </button>
-            <button class="fin-tab-btn nav-link py-2 px-4 rounded-lg text-xs" data-tab="metas" onclick="switchFinTab('metas')">
-              <i data-lucide="piggy-bank" class="w-3.5 h-3.5"></i> Metas & Cofrinhos
+            <button class="fin-tab-btn nav-link" data-tab="metas" onclick="switchFinTab('metas')">
+              <i data-lucide="piggy-bank" class="w-3.5 h-3.5"></i> Metas
             </button>
           </div>
 
@@ -201,7 +226,11 @@
 
   <!-- NAVEGAÇÃO INFERIOR MOBILE -->
   <nav class="mobile-bottom-nav">
-    <div class="mobile-nav-item active" data-page="financas" onclick="showPage('financas')">
+    <div class="mobile-nav-item active" data-page="hoje" onclick="showPage('hoje')">
+      <i data-lucide="sparkles" class="w-5 h-5"></i>
+      <span>Hoje</span>
+    </div>
+    <div class="mobile-nav-item" data-page="financas" onclick="showPage('financas')">
       <i data-lucide="wallet" class="w-5 h-5"></i>
       <span>Finanças</span>
     </div>
@@ -216,10 +245,6 @@
     <div class="mobile-nav-item" data-page="estudos" onclick="showPage('estudos')">
       <i data-lucide="book-open" class="w-5 h-5"></i>
       <span>Estudos</span>
-    </div>
-    <div class="mobile-nav-item" data-page="config" onclick="showPage('config')">
-      <i data-lucide="settings" class="w-5 h-5"></i>
-      <span>Config</span>
     </div>
   </nav>
 
@@ -411,12 +436,366 @@
     </div>
   </div>
 
+  <!-- Modal: Novo Lançamento (Receita ou Despesa) -->
+  <div class="modal-backdrop" id="modalEntry">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="font-bold text-white text-base flex items-center gap-2">
+          <i data-lucide="arrow-left-right" class="w-4 h-4 text-amber-400"></i> Novo Lançamento
+        </h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('modalEntry')"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="entryForm" onsubmit="saveEntrySubmit(event)">
+        <div class="modal-body space-y-4">
+          <div class="grid grid-cols-2 gap-2 p-1 bg-slate-900 border border-slate-800 rounded-xl">
+            <button type="button" id="btnEntryTypeExpense" class="py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition bg-rose-500/20 text-rose-300 border border-rose-500/30" onclick="setEntryType('expense')">
+              <i data-lucide="arrow-down-circle" class="w-3.5 h-3.5"></i> Despesa
+            </button>
+            <button type="button" id="btnEntryTypeIncome" class="py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition text-slate-400 hover:text-white" onclick="setEntryType('income')">
+              <i data-lucide="arrow-up-circle" class="w-3.5 h-3.5"></i> Receita Extra
+            </button>
+          </div>
+          <input type="hidden" id="entryTypeField" value="expense">
+          <div>
+            <label class="form-label">Descrição</label>
+            <input type="text" id="entryName" placeholder="Ex: Mercado, Freelance, Farmácia" class="form-control" required>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="form-label">Valor (R$)</label>
+              <input type="number" step="0.01" min="0.01" id="entryAmount" placeholder="0.00" class="form-control font-mono" required>
+            </div>
+            <div>
+              <label class="form-label">Categoria</label>
+              <select id="entryCategory" class="form-control text-xs"></select>
+            </div>
+          </div>
+          <div>
+            <label class="form-label">Responsável</label>
+            <select id="entryOwner" class="form-control text-xs">
+              <option value="casal">Casal (Conjunto)</option>
+              <option value="gus">Gus</option>
+              <option value="maria">Maria</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalEntry')">Cancelar</button>
+          <button type="submit" class="btn btn-primary btn-sm">Salvar Lançamento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Nova Despesa Fixa / Recorrente -->
+  <div class="modal-backdrop" id="modalRecurring">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="font-bold text-white text-base flex items-center gap-2">
+          <i data-lucide="repeat" class="w-4 h-4 text-sky-400"></i> Nova Despesa Fixa
+        </h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('modalRecurring')"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="recurringForm" onsubmit="saveRecurringSubmit(event)">
+        <div class="modal-body space-y-4">
+          <div>
+            <label class="form-label">Nome da Despesa Fixa</label>
+            <input type="text" id="recurName" placeholder="Ex: Aluguel, Internet, Condomínio" class="form-control" required>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="form-label">Valor Mensal Padrão (R$)</label>
+              <input type="number" step="0.01" min="0" id="recurAmount" placeholder="0.00" class="form-control font-mono" required>
+            </div>
+            <div>
+              <label class="form-label">Categoria</label>
+              <select id="recurCategory" class="form-control text-xs"></select>
+            </div>
+          </div>
+          <div>
+            <label class="form-label">Responsável</label>
+            <select id="recurOwner" class="form-control text-xs">
+              <option value="casal">Casal (Conjunto)</option>
+              <option value="gus">Gus</option>
+              <option value="maria">Maria</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalRecurring')">Cancelar</button>
+          <button type="submit" class="btn btn-primary btn-sm">Salvar Despesa Fixa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Ajustar Valor de Despesa Fixa neste Mês -->
+  <div class="modal-backdrop" id="modalRecurringValue">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="font-bold text-white text-base">Ajustar Valor no Mês</h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('modalRecurringValue')"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="recurringValueForm" onsubmit="saveRecurringValueSubmit(event)">
+        <input type="hidden" id="recurValId">
+        <div class="modal-body space-y-4">
+          <p class="text-xs text-slate-400" id="recurValSubtitle">Ajuste o valor apenas para este mês.</p>
+          <div>
+            <label class="form-label">Novo Valor (R$)</label>
+            <input type="number" step="0.01" min="0" id="recurValAmount" class="form-control font-mono" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalRecurringValue')">Cancelar</button>
+          <button type="submit" class="btn btn-primary btn-sm">Salvar Ajuste</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Novo Cartão -->
+  <div class="modal-backdrop" id="modalCard">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="font-bold text-white text-base flex items-center gap-2">
+          <i data-lucide="credit-card" class="w-4 h-4 text-amber-400"></i> Cadastrar Cartão
+        </h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('modalCard')"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="cardForm" onsubmit="saveCardSubmit(event)">
+        <div class="modal-body space-y-4">
+          <div>
+            <label class="form-label">Nome do Cartão</label>
+            <input type="text" id="cardName" placeholder="Ex: Nubank, Itaú, Inter" class="form-control" required>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="form-label">Dia de Fechamento</label>
+              <input type="number" min="1" max="31" id="cardClosingDay" value="15" class="form-control font-mono" required>
+            </div>
+            <div>
+              <label class="form-label">Titular</label>
+              <select id="cardOwner" class="form-control text-xs">
+                <option value="casal">Casal (Conjunto)</option>
+                <option value="gus">Gus</option>
+                <option value="maria">Maria</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="form-label">Cor de Identificação</label>
+            <input type="color" id="cardColor" value="#38bdf8" class="form-control h-10 p-1 cursor-pointer">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalCard')">Cancelar</button>
+          <button type="submit" class="btn btn-primary btn-sm">Salvar Cartão</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Lançar / Editar Fatura -->
+  <div class="modal-backdrop" id="modalInvoice">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="font-bold text-white text-base flex items-center gap-2">
+          <i data-lucide="file-plus" class="w-4 h-4 text-amber-400"></i> Lançar Fatura
+        </h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('modalInvoice')"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="invoiceForm" onsubmit="saveInvoiceSubmit(event)">
+        <div class="modal-body space-y-4">
+          <p class="text-xs text-slate-400" id="invoiceMonthLabel">Fatura do mês</p>
+          <div>
+            <label class="form-label">Cartão</label>
+            <select id="invoiceCardId" class="form-control text-xs" required></select>
+          </div>
+          <div>
+            <label class="form-label">Valor da Fatura (R$)</label>
+            <input type="number" step="0.01" min="0" id="invoiceAmount" placeholder="0.00" class="form-control font-mono" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalInvoice')">Cancelar</button>
+          <button type="submit" class="btn btn-primary btn-sm">Salvar Fatura</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Novo Cofrinho -->
+  <div class="modal-backdrop" id="modalCofrinho">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="font-bold text-white text-base flex items-center gap-2">
+          <i data-lucide="piggy-bank" class="w-4 h-4 text-emerald-400"></i> Criar Novo Cofrinho
+        </h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('modalCofrinho')"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="cofrinhoForm" onsubmit="saveCofrinhoSubmit(event)">
+        <div class="modal-body space-y-4">
+          <div>
+            <label class="form-label">Nome da Meta / Cofrinho</label>
+            <input type="text" id="cofrinhoName" placeholder="Ex: Reserva de Emergência, Carro, Viagem" class="form-control" required>
+          </div>
+          <div>
+            <label class="form-label">Valor Total da Meta (R$)</label>
+            <input type="number" step="0.01" min="0" id="cofrinhoTarget" placeholder="0.00" class="form-control font-mono" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalCofrinho')">Cancelar</button>
+          <button type="submit" class="btn btn-primary btn-sm">Criar Cofrinho</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Guardar Valor no Cofrinho -->
+  <div class="modal-backdrop" id="modalCofrinhoDeposit">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="font-bold text-white text-base flex items-center gap-2">
+          <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-400"></i> Guardar Valor
+        </h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('modalCofrinhoDeposit')"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="cofrinhoDepositForm" onsubmit="saveCofrinhoDepositSubmit(event)">
+        <input type="hidden" id="depositCofrinhoId">
+        <div class="modal-body space-y-4">
+          <p class="text-xs text-slate-400" id="depositCofrinhoLabel">Registrar aporte no cofrinho.</p>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="form-label">Valor (R$)</label>
+              <input type="number" step="0.01" min="0.01" id="depositAmount" placeholder="0.00" class="form-control font-mono" required>
+            </div>
+            <div>
+              <label class="form-label">Data</label>
+              <input type="date" id="depositDate" class="form-control text-xs">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalCofrinhoDeposit')">Cancelar</button>
+          <button type="submit" class="btn btn-primary btn-sm">Registrar Aporte</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Nova Tarefa da Casa -->
+  <div class="modal-backdrop" id="modalTask">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="font-bold text-white text-base flex items-center gap-2">
+          <i data-lucide="check-square" class="w-4 h-4 text-emerald-400"></i> Nova Tarefa
+        </h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('modalTask')"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="taskForm" onsubmit="saveTaskSubmit(event)">
+        <div class="modal-body space-y-4">
+          <div>
+            <label class="form-label">Nome da Tarefa</label>
+            <input type="text" id="taskName" placeholder="Ex: Lavar louça, Compras de mercado" class="form-control" required>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="form-label">Responsável</label>
+              <select id="taskOwner" class="form-control text-xs">
+                <option value="casal">Casal (Conjunto)</option>
+                <option value="gus">Gus</option>
+                <option value="maria">Maria</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Frequência</label>
+              <select id="taskFreq" class="form-control text-xs" onchange="toggleTaskFreqFields(this.value)">
+                <option value="daily">Diária</option>
+                <option value="weekly">Semanal</option>
+                <option value="once">Pontual</option>
+              </select>
+            </div>
+          </div>
+          <div id="taskWeeklyDaysWrap" class="hidden">
+            <label class="form-label">Dias da Semana</label>
+            <div class="flex flex-wrap gap-2 text-xs">
+              <label class="flex items-center gap-1 bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-lg cursor-pointer"><input type="checkbox" name="taskDay" value="0"> Dom</label>
+              <label class="flex items-center gap-1 bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-lg cursor-pointer"><input type="checkbox" name="taskDay" value="1"> Seg</label>
+              <label class="flex items-center gap-1 bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-lg cursor-pointer"><input type="checkbox" name="taskDay" value="2"> Ter</label>
+              <label class="flex items-center gap-1 bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-lg cursor-pointer"><input type="checkbox" name="taskDay" value="3"> Qua</label>
+              <label class="flex items-center gap-1 bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-lg cursor-pointer"><input type="checkbox" name="taskDay" value="4"> Qui</label>
+              <label class="flex items-center gap-1 bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-lg cursor-pointer"><input type="checkbox" name="taskDay" value="5"> Sex</label>
+              <label class="flex items-center gap-1 bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-lg cursor-pointer"><input type="checkbox" name="taskDay" value="6"> Sáb</label>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div id="taskDateWrap" class="hidden">
+              <label class="form-label">Data</label>
+              <input type="date" id="taskDate" class="form-control text-xs">
+            </div>
+            <div>
+              <label class="form-label">Horário (Opcional)</label>
+              <input type="time" id="taskTime" class="form-control text-xs">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalTask')">Cancelar</button>
+          <button type="submit" class="btn btn-primary btn-sm">Salvar Tarefa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Lançar Sessão de Estudos -->
+  <div class="modal-backdrop" id="modalStudySession">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="font-bold text-white text-base flex items-center gap-2">
+          <i data-lucide="book-open" class="w-4 h-4 text-sky-400"></i> Lançar Horas de Estudo
+        </h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('modalStudySession')"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="studySessionForm" onsubmit="saveManualStudySessionSubmit(event)">
+        <div class="modal-body space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="form-label">Pessoa</label>
+              <select id="studyPerson" class="form-control text-xs">
+                <option value="gus">Gus</option>
+                <option value="maria">Maria</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Horas Estudadas</label>
+              <input type="number" step="0.1" min="0.1" id="studyHours" placeholder="Ex: 1.5" class="form-control font-mono" required>
+            </div>
+          </div>
+          <div>
+            <label class="form-label">Data</label>
+            <input type="date" id="studyDate" class="form-control text-xs">
+          </div>
+          <div>
+            <label class="form-label">Assunto / Matéria (Opcional)</label>
+            <input type="text" id="studyNote" placeholder="Ex: Inglês, Python, Concurso" class="form-control">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('modalStudySession')">Cancelar</button>
+          <button type="submit" class="btn btn-primary btn-sm">Registrar Sessão</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- TOAST CONTAINER -->
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- SCRIPTS DA APLICAÇÃO -->
   <script src="js/state.js"></script>
   <script src="js/sync.js"></script>
+  <script src="js/home.js"></script>
   <script src="js/finance.js"></script>
   <script src="js/travel.js"></script>
   <script src="js/tasks.js"></script>

@@ -17,7 +17,7 @@ function initFinanceModule() {
 function changeMonth(delta) {
   const [y, m] = currentMonth.split('-').map(Number);
   const d = new Date(y, m - 1 + delta, 1);
-  currentMonth = d.toISOString().slice(0, 7);
+  currentMonth = toLocalYearMonth(d);
   updateMonthNavigationDisplay();
   renderFinanceView();
 }
@@ -25,33 +25,41 @@ function changeMonth(delta) {
 function updateMonthNavigationDisplay() {
   const label = document.getElementById('monthDisplayLabel');
   if (!label) return;
-  const [y, m] = currentMonth.split('-');
-  const months = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-  label.textContent = `${months[parseInt(m, 10) - 1]} ${y}`;
+  label.textContent = formatMonthYear(currentMonth);
 }
 
 // ===================== CÁLCULOS FINANCEIROS DO MÊS =====================
 
 function getMonthFinancials(ym) {
   const actual = (state.monthActuals && state.monthActuals[ym]) || {};
-  const salaryGus = actual.salaryGus !== undefined ? actual.salaryGus : (state.salaries?.gus || 0);
-  const salaryMaria = actual.salaryMaria !== undefined ? actual.salaryMaria : (state.salaries?.maria || 0);
+  const salaryGus = actual.salaryGus !== undefined ? Number(actual.salaryGus) : Number(state.salaries?.gus || 0);
+  const salaryMaria = actual.salaryMaria !== undefined ? Number(actual.salaryMaria) : Number(state.salaries?.maria || 0);
   const baseSalaryTotal = salaryGus + salaryMaria;
 
   // Lançamentos Avulsos do mês
   const monthEntries = (state.entries || []).filter(e => e.month === ym);
-  const extraIncomes = monthEntries.filter(e => e.type === 'income').reduce((s, e) => s + (Number(e.actual !== undefined ? e.actual : e.projected) || 0), 0);
+  const extraIncomes = monthEntries
+    .filter(e => e.type === 'income')
+    .reduce((s, e) => s + (Number(e.actual !== undefined ? e.actual : e.projected) || 0), 0);
+  const extraIncomeGus = monthEntries
+    .filter(e => e.type === 'income' && e.owner === 'gus')
+    .reduce((s, e) => s + (Number(e.actual !== undefined ? e.actual : e.projected) || 0), 0);
+  const extraIncomeMaria = monthEntries
+    .filter(e => e.type === 'income' && e.owner === 'maria')
+    .reduce((s, e) => s + (Number(e.actual !== undefined ? e.actual : e.projected) || 0), 0);
   const totalIncome = baseSalaryTotal + extraIncomes;
 
   // Despesas Avulsas
-  const itemizedExpenses = monthEntries.filter(e => e.type === 'expense').reduce((s, e) => s + (Number(e.actual !== undefined ? e.actual : e.projected) || 0), 0);
+  const itemizedExpenses = monthEntries
+    .filter(e => e.type === 'expense')
+    .reduce((s, e) => s + (Number(e.actual !== undefined ? e.actual : e.projected) || 0), 0);
 
   // Despesas Fixas / Recorrentes do mês
   const recurOverrides = actual.recurOverrides || {};
   let recurringExpenses = 0;
   (state.recurring || []).forEach(r => {
     if (r.active !== false) {
-      const val = recurOverrides[r.id] !== undefined ? recurOverrides[r.id] : Number(r.value || 0);
+      const val = recurOverrides[r.id] !== undefined ? Number(recurOverrides[r.id]) : Number(r.value || 0);
       recurringExpenses += val;
     }
   });
@@ -66,39 +74,36 @@ function getMonthFinancials(ym) {
   const savingsPct = totalIncome > 0 ? Math.round((netBalance / totalIncome) * 100) : 0;
 
   // ---------------- RATEIO PROPORCIONAL DO CASAL ----------------
-  const propGus = totalIncome > 0 ? (salaryGus / totalIncome) : 0.5;
-  const propMaria = totalIncome > 0 ? (salaryMaria / totalIncome) : 0.5;
+  // Usa renda individual (salário + extra individual) para garantir que propGus + propMaria = 100%
+  const incomeGus = salaryGus + extraIncomeGus;
+  const incomeMaria = salaryMaria + extraIncomeMaria;
+  const individualIncomeTotal = incomeGus + incomeMaria;
+  const propGus = individualIncomeTotal > 0 ? (incomeGus / individualIncomeTotal) : 0.5;
+  const propMaria = individualIncomeTotal > 0 ? (incomeMaria / individualIncomeTotal) : 0.5;
 
   // Gastos compartilhados (onde owner === 'casal')
-  let sharedSpentGus = 0;
-  let sharedSpentMaria = 0;
-  let sharedSpentTogether = 0;
+  let totalShared = 0;
 
-  // Avulsos do casal
   monthEntries.forEach(e => {
     if (e.type === 'expense' && e.owner === 'casal') {
-      const val = Number(e.actual !== undefined ? e.actual : e.projected) || 0;
-      sharedSpentTogether += val;
+      totalShared += Number(e.actual !== undefined ? e.actual : e.projected) || 0;
     }
   });
 
-  // Recorrentes do casal
   (state.recurring || []).forEach(r => {
     if (r.active !== false && r.owner === 'casal') {
-      const val = recurOverrides[r.id] !== undefined ? recurOverrides[r.id] : Number(r.value || 0);
-      sharedSpentTogether += val;
+      const val = recurOverrides[r.id] !== undefined ? Number(recurOverrides[r.id]) : Number(r.value || 0);
+      totalShared += val;
     }
   });
 
-  // Faturas de cartão compartilhadas
   invoices.forEach(inv => {
     const card = (state.cards || []).find(c => c.id === inv.cardId);
     if (card && card.owner === 'casal') {
-      sharedSpentTogether += Number(inv.value || 0);
+      totalShared += Number(inv.value || 0);
     }
   });
 
-  const totalShared = sharedSpentTogether + sharedSpentGus + sharedSpentMaria;
   const fairShareGus = totalShared * propGus;
   const fairShareMaria = totalShared * propMaria;
 
@@ -107,6 +112,8 @@ function getMonthFinancials(ym) {
     isCustomMaria: actual.salaryMaria !== undefined,
     salaryGus,
     salaryMaria,
+    incomeGus,
+    incomeMaria,
     totalIncome,
     itemizedExpenses,
     recurringExpenses,
@@ -305,17 +312,26 @@ function renderFinDashboard(container, fin) {
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         ${(state.planBuckets || []).map(bucket => {
-          const targetVal = fin.totalIncome * ((bucket.pct || 0) / 100);
+          const targetVal = fin.totalIncome * ((Number(bucket.pct) || 0) / 100);
+          const isSpending = !!bucket.isSpending;
+          const usedVal = isSpending ? fin.totalExpenses : 0;
+          const pctUsed = (isSpending && targetVal > 0) ? Math.round((usedVal / targetVal) * 100) : 0;
+          const barWidth = isSpending ? Math.min(pctUsed, 100) : 0;
+          const barColor = (isSpending && pctUsed > 100) ? '#f43f5e' : (isSpending && pctUsed > 85) ? '#f59e0b' : (bucket.color || '#38bdf8');
           return `
             <div class="p-4 rounded-xl bg-slate-900/50 border border-slate-800">
               <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-semibold text-slate-300 truncate">${bucket.name}</span>
+                <span class="text-xs font-semibold text-slate-300 truncate">${escapeHtml(bucket.name)}</span>
                 <span class="text-xs font-mono font-bold" style="color: ${bucket.color || '#38bdf8'}">${bucket.pct}%</span>
               </div>
               <div class="text-base font-bold text-white font-mono">${fmtMoney(targetVal)}</div>
-              <div class="text-xs text-slate-500 mt-1">Orçado p/ este mês</div>
+              <div class="text-xs ${isSpending && pctUsed > 100 ? 'text-rose-400 font-semibold' : 'text-slate-500'} mt-1">
+                ${isSpending
+                  ? `Gasto: ${fmtMoney(usedVal)} (${pctUsed}%)`
+                  : 'Orçado p/ reservar'}
+              </div>
               <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden mt-3">
-                <div class="h-1.5 rounded-full" style="width: 100%; background-color: ${bucket.color || '#38bdf8'}"></div>
+                <div class="h-1.5 rounded-full transition-all duration-300" style="width: ${isSpending ? barWidth : 100}%; background-color: ${barColor}; ${isSpending ? '' : 'opacity: 0.45;'}"></div>
               </div>
             </div>
           `;
@@ -328,33 +344,141 @@ function renderFinDashboard(container, fin) {
 }
 
 // 2. LANÇAMENTOS TAB
+function getFilteredMonthEntries() {
+  const monthEntries = (state.entries || []).filter(e => e.month === currentMonth);
+  return monthEntries.filter(e => {
+    const matchOwner = finFilterOwner === 'all' || e.owner === finFilterOwner;
+    const matchCat = finFilterCategory === 'all' || (e.category || 'Geral') === finFilterCategory;
+    const matchSearch = !finSearchQuery || (e.name || '').toLowerCase().includes(finSearchQuery.toLowerCase());
+    return matchOwner && matchCat && matchSearch;
+  });
+}
+
+function renderFinEntriesList() {
+  const listContainer = document.getElementById('finEntriesListContainer');
+  const countEl = document.getElementById('finEntriesCount');
+  if (!listContainer) return;
+
+  const filteredEntries = getFilteredMonthEntries();
+  if (countEl) countEl.textContent = `(${filteredEntries.length})`;
+
+  if (filteredEntries.length === 0) {
+    listContainer.innerHTML = `
+      <div class="text-center py-10 text-slate-500 text-sm">
+        Nenhum lançamento avulso encontrado para os filtros selecionados.
+      </div>
+    `;
+    return;
+  }
+
+  listContainer.innerHTML = `
+    <!-- Cards empilhados no mobile -->
+    <div class="md:hidden space-y-2.5">
+      ${filteredEntries.map(e => {
+        const isIncome = e.type === 'income';
+        const val = Number(e.actual !== undefined ? e.actual : e.projected) || 0;
+        return `
+          <div class="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="font-medium text-white text-sm flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full shrink-0 ${isIncome ? 'bg-emerald-400' : 'bg-rose-400'}"></span>
+                <span class="truncate">${escapeHtml(e.name)}</span>
+              </div>
+              <div class="flex items-center gap-2 mt-1 flex-wrap">
+                <span class="badge ${e.owner === 'gus' ? 'badge-gus' : e.owner === 'maria' ? 'badge-maria' : 'badge-casal'}">
+                  ${escapeHtml(e.owner === 'gus' ? state.name1 : e.owner === 'maria' ? state.name2 : 'Casal')}
+                </span>
+                <span class="text-xs text-slate-400 truncate">${escapeHtml(e.category || 'Geral')}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="font-mono font-bold text-sm ${isIncome ? 'text-emerald-400' : 'text-white'}">
+                ${isIncome ? '+' : '-'}${fmtMoney(val)}
+              </span>
+              <button class="btn btn-ghost btn-sm text-slate-500 hover:text-rose-400 p-1.5" onclick="deleteEntry('${escapeHtml(e.id)}')" title="Excluir lançamento" aria-label="Excluir lançamento">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+
+    <!-- Tabela no desktop -->
+    <div class="hidden md:block overflow-x-auto">
+      <table class="w-full text-left border-collapse text-sm">
+        <thead>
+          <tr class="border-b border-slate-800 text-xs font-mono text-slate-400 uppercase">
+            <th class="py-3 px-3">Item</th>
+            <th class="py-3 px-3">Categoria</th>
+            <th class="py-3 px-3">Responsável</th>
+            <th class="py-3 px-3 text-right">Valor</th>
+            <th class="py-3 px-3 text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-800/60">
+          ${filteredEntries.map(e => {
+            const isIncome = e.type === 'income';
+            const val = Number(e.actual !== undefined ? e.actual : e.projected) || 0;
+            return `
+              <tr class="hover:bg-slate-800/20 transition-colors">
+                <td class="py-3 px-3 font-medium text-white flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full ${isIncome ? 'bg-emerald-400' : 'bg-rose-400'}"></span>
+                  ${escapeHtml(e.name)}
+                </td>
+                <td class="py-3 px-3 text-slate-400 text-xs">${escapeHtml(e.category || 'Geral')}</td>
+                <td class="py-3 px-3 whitespace-nowrap">
+                  <span class="badge ${e.owner === 'gus' ? 'badge-gus' : e.owner === 'maria' ? 'badge-maria' : 'badge-casal'}">
+                    ${escapeHtml(e.owner === 'gus' ? state.name1 : e.owner === 'maria' ? state.name2 : 'Casal')}
+                  </span>
+                </td>
+                <td class="py-3 px-3 text-right font-mono font-bold ${isIncome ? 'text-emerald-400' : 'text-white'}">
+                  ${isIncome ? '+' : '-'}${fmtMoney(val)}
+                </td>
+                <td class="py-3 px-3 text-right">
+                  <button class="btn btn-ghost btn-sm text-slate-500 hover:text-rose-400" onclick="deleteEntry('${escapeHtml(e.id)}')" title="Excluir lançamento" aria-label="Excluir lançamento">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+  if (window.lucide) lucide.createIcons();
+}
+
 function renderFinLancamentos(container, fin) {
   const monthEntries = (state.entries || []).filter(e => e.month === currentMonth);
   const recurring = state.recurring || [];
   const actual = (state.monthActuals && state.monthActuals[currentMonth]) || {};
   const recurOverrides = actual.recurOverrides || {};
 
-  const filteredEntries = monthEntries.filter(e => {
-    const matchOwner = finFilterOwner === 'all' || e.owner === finFilterOwner;
-    const matchCat = finFilterCategory === 'all' || e.category === finFilterCategory;
-    const matchSearch = !finSearchQuery || (e.name || '').toLowerCase().includes(finSearchQuery.toLowerCase());
-    return matchOwner && matchCat && matchSearch;
-  });
+  const catSet = new Set((state.rules || []).map(r => r.name));
+  monthEntries.forEach(e => catSet.add(e.category || 'Geral'));
+  const categories = Array.from(catSet).sort();
 
   container.innerHTML = `
     <!-- Barra de Ações e Filtros -->
     <div class="surface-card p-4 mb-6 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex flex-wrap items-center gap-3 flex-1 min-w-[280px]">
+      <div class="flex flex-wrap items-center gap-3 flex-1 min-w-[260px]">
         <div class="relative flex-1 min-w-[180px]">
-          <input type="text" placeholder="Buscar lançamento..." value="${finSearchQuery}" oninput="finSearch(this.value)" class="form-control pl-9 py-2 text-xs">
+          <input type="text" placeholder="Buscar lançamento..." value="${escapeHtml(finSearchQuery)}" oninput="finSearch(this.value)" class="form-control pl-9 py-2 text-xs">
           <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3 top-2.5"></i>
         </div>
 
-        <select class="form-control bg-slate-900 border-slate-700 text-xs py-2 px-3 rounded-md text-slate-300" onchange="filterFinOwner(this.value)">
-          <option value="all" ${finFilterOwner === 'all' ? 'selected' : ''}>Todos os Responsáveis</option>
-          <option value="gus" ${finFilterOwner === 'gus' ? 'selected' : ''}>${state.name1}</option>
-          <option value="maria" ${finFilterOwner === 'maria' ? 'selected' : ''}>${state.name2}</option>
+        <select class="form-control bg-slate-900 border-slate-700 text-xs py-2 px-3 rounded-md text-slate-300 w-auto" onchange="filterFinOwner(this.value)">
+          <option value="all" ${finFilterOwner === 'all' ? 'selected' : ''}>Todos</option>
+          <option value="gus" ${finFilterOwner === 'gus' ? 'selected' : ''}>${escapeHtml(state.name1)}</option>
+          <option value="maria" ${finFilterOwner === 'maria' ? 'selected' : ''}>${escapeHtml(state.name2)}</option>
           <option value="casal" ${finFilterOwner === 'casal' ? 'selected' : ''}>Casal</option>
+        </select>
+
+        <select class="form-control bg-slate-900 border-slate-700 text-xs py-2 px-3 rounded-md text-slate-300 w-auto" onchange="filterFinCategory(this.value)">
+          <option value="all" ${finFilterCategory === 'all' ? 'selected' : ''}>Todas categorias</option>
+          ${categories.map(cat => `<option value="${escapeHtml(cat)}" ${finFilterCategory === cat ? 'selected' : ''}>${escapeHtml(cat)}</option>`).join('')}
         </select>
       </div>
 
@@ -374,92 +498,56 @@ function renderFinLancamentos(container, fin) {
         <h4 class="text-sm font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
           <i data-lucide="repeat" class="w-4 h-4 text-sky-400"></i> Despesas Fixas / Recorrentes do Mês
         </h4>
-        <span class="text-xs text-slate-500">Total: ${fmtMoney(fin.recurringExpenses)}</span>
+        <span class="text-xs text-slate-500 font-mono">Total: ${fmtMoney(fin.recurringExpenses)}</span>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-        ${recurring.map(r => {
-          const val = recurOverrides[r.id] !== undefined ? recurOverrides[r.id] : Number(r.value || 0);
-          const isOverridden = recurOverrides[r.id] !== undefined;
-          return `
-            <div class="p-3.5 rounded-lg bg-slate-900/60 border border-slate-800 flex items-center justify-between hover:border-slate-700 transition">
-              <div>
-                <div class="font-medium text-white text-sm flex items-center gap-2">
-                  ${r.name}
-                  ${isOverridden ? '<span class="text-[10px] text-amber-400 font-mono bg-amber-400/10 px-1.5 py-0.5 rounded">ajustado</span>' : ''}
+      ${recurring.length === 0 ? `
+        <div class="text-center py-6 text-slate-500 text-xs">Nenhuma despesa fixa cadastrada.</div>
+      ` : `
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          ${recurring.map(r => {
+            const val = recurOverrides[r.id] !== undefined ? Number(recurOverrides[r.id]) : Number(r.value || 0);
+            const isOverridden = recurOverrides[r.id] !== undefined;
+            return `
+              <div class="p-3.5 rounded-lg bg-slate-900/60 border border-slate-800 flex items-center justify-between gap-2 hover:border-slate-700 transition">
+                <div class="min-w-0">
+                  <div class="font-medium text-white text-sm flex items-center gap-2">
+                    <span class="truncate">${escapeHtml(r.name)}</span>
+                    ${isOverridden ? '<span class="text-[10px] text-amber-400 font-mono bg-amber-400/10 px-1.5 py-0.5 rounded shrink-0">ajustado</span>' : ''}
+                  </div>
+                  <div class="text-xs text-slate-400 mt-1 flex items-center gap-2">
+                    <span class="badge ${r.owner === 'gus' ? 'badge-gus' : r.owner === 'maria' ? 'badge-maria' : 'badge-casal'}">${escapeHtml(r.owner === 'gus' ? state.name1 : r.owner === 'maria' ? state.name2 : 'Casal')}</span>
+                    <span class="truncate">${escapeHtml(r.category || 'Casa')}</span>
+                  </div>
                 </div>
-                <div class="text-xs text-slate-400 mt-1 flex items-center gap-2">
-                  <span class="badge ${r.owner === 'gus' ? 'badge-gus' : r.owner === 'maria' ? 'badge-maria' : 'badge-casal'}">${r.owner === 'gus' ? state.name1 : r.owner === 'maria' ? state.name2 : 'Casal'}</span>
-                  <span>${r.category || 'Casa'}</span>
+                <div class="text-right shrink-0">
+                  <span class="font-mono font-bold text-white text-sm block">${fmtMoney(val)}</span>
+                  <div class="flex items-center justify-end gap-2 mt-1">
+                    <button class="text-[11px] text-slate-400 hover:text-amber-400 underline" onclick="editRecurringValue('${escapeHtml(r.id)}', ${val})">Ajustar</button>
+                    <button class="text-[11px] text-slate-500 hover:text-rose-400" onclick="deleteRecurring('${escapeHtml(r.id)}')" title="Excluir despesa fixa" aria-label="Excluir despesa fixa">
+                      <i data-lucide="trash-2" class="w-3 h-3"></i>
+                    </button>
+                  </div>
                 </div>
               </div>
-              <div class="text-right">
-                <span class="font-mono font-bold text-white text-sm block">${fmtMoney(val)}</span>
-                <button class="text-[11px] text-slate-500 hover:text-amber-400 underline mt-1" onclick="editRecurringValue('${r.id}', ${val})">Alterar valor</button>
-              </div>
-            </div>
-          `;
-        }).join('')}
-      </div>
+            `;
+          }).join('')}
+        </div>
+      `}
     </div>
 
     <!-- Lançamentos Avulsos do Mês -->
     <div class="surface-card p-6">
       <div class="flex items-center justify-between mb-4">
         <h4 class="text-sm font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
-          <i data-lucide="list" class="w-4 h-4 text-amber-400"></i> Lançamentos Avulsos (${filteredEntries.length})
+          <i data-lucide="list" class="w-4 h-4 text-amber-400"></i> Lançamentos Avulsos <span id="finEntriesCount"></span>
         </h4>
       </div>
-
-      ${filteredEntries.length === 0 ? `
-        <div class="text-center py-10 text-slate-500 text-sm">
-          Nenhum lançamento avulso encontrado neste mês.
-        </div>
-      ` : `
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr class="border-b border-slate-800 text-xs font-mono text-slate-400 uppercase">
-                <th class="py-3 px-3">Item</th>
-                <th class="py-3 px-3">Categoria</th>
-                <th class="py-3 px-3">Responsável</th>
-                <th class="py-3 px-3 text-right">Valor</th>
-                <th class="py-3 px-3 text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-800/60">
-              ${filteredEntries.map(e => {
-                const isIncome = e.type === 'income';
-                const val = Number(e.actual !== undefined ? e.actual : e.projected) || 0;
-                return `
-                  <tr class="hover:bg-slate-800/20 transition-colors">
-                    <td class="py-3 px-3 font-medium text-white flex items-center gap-2">
-                      <span class="w-2 h-2 rounded-full ${isIncome ? 'bg-emerald-400' : 'bg-rose-400'}"></span>
-                      ${e.name}
-                    </td>
-                    <td class="py-3 px-3 text-slate-400 text-xs">${e.category || 'Geral'}</td>
-                    <td class="py-3 px-3 whitespace-nowrap">
-                      <span class="badge ${e.owner === 'gus' ? 'badge-gus' : e.owner === 'maria' ? 'badge-maria' : 'badge-casal'}">
-                        ${e.owner === 'gus' ? state.name1 : e.owner === 'maria' ? state.name2 : 'Casal'}
-                      </span>
-                    </td>
-                    <td class="py-3 px-3 text-right font-mono font-bold ${isIncome ? 'text-emerald-400' : 'text-white'}">
-                      ${isIncome ? '+' : '-'}${fmtMoney(val)}
-                    </td>
-                    <td class="py-3 px-3 text-right">
-                      <button class="btn btn-ghost btn-sm text-slate-500 hover:text-rose-400" onclick="deleteEntry('${e.id}')">
-                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                      </button>
-                    </td>
-                  </tr>
-                `;
-              }).join('')}
-            </tbody>
-          </table>
-        </div>
-      `}
+      <div id="finEntriesListContainer"></div>
     </div>
   `;
+
+  renderFinEntriesList();
 }
 
 // 3. CARTÃO TAB
@@ -468,9 +556,9 @@ function renderFinCartao(container, fin) {
   const invoices = (state.cardInvoices || []).filter(ci => ci.month === currentMonth);
 
   container.innerHTML = `
-    <div class="flex items-center justify-between mb-6">
+    <div class="flex items-center justify-between mb-6 flex-wrap gap-3">
       <h4 class="text-sm font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
-        <i data-lucide="credit-card" class="w-4 h-4 text-amber-400"></i> Faturas de Cartão de Crédito — ${currentMonth}
+        <i data-lucide="credit-card" class="w-4 h-4 text-amber-400"></i> Faturas de Cartão de Crédito — ${escapeHtml(formatMonthYear(currentMonth))}
       </h4>
       <div class="flex items-center gap-2">
         <button class="btn btn-secondary btn-sm" onclick="openNewCardModal()">
@@ -487,10 +575,10 @@ function renderFinCartao(container, fin) {
         const inv = invoices.find(i => i.cardId === card.id);
         const invoiceVal = inv ? Number(inv.value || 0) : 0;
         return `
-          <div class="surface-card p-5 relative overflow-hidden" style="border-top: 4px solid ${card.color || '#38bdf8'}">
+          <div class="surface-card p-5 relative overflow-hidden" style="border-top: 4px solid ${escapeHtml(card.color || '#38bdf8')}">
             <div class="flex items-center justify-between mb-3">
-              <span class="font-bold text-white text-base">${card.name}</span>
-              <span class="badge ${card.owner === 'gus' ? 'badge-gus' : card.owner === 'maria' ? 'badge-maria' : 'badge-casal'}">${card.owner === 'gus' ? state.name1 : card.owner === 'maria' ? state.name2 : 'Casal'}</span>
+              <span class="font-bold text-white text-base">${escapeHtml(card.name)}</span>
+              <span class="badge ${card.owner === 'gus' ? 'badge-gus' : card.owner === 'maria' ? 'badge-maria' : 'badge-casal'}">${escapeHtml(card.owner === 'gus' ? state.name1 : card.owner === 'maria' ? state.name2 : 'Casal')}</span>
             </div>
             <div class="text-xs text-slate-400 mb-4">Fecha todo dia <strong>${card.closingDay || 1}</strong></div>
             <div class="p-3 rounded-lg bg-slate-900/60 border border-slate-800 flex items-center justify-between">
@@ -498,7 +586,7 @@ function renderFinCartao(container, fin) {
               <span class="font-mono font-bold text-white text-lg">${fmtMoney(invoiceVal)}</span>
             </div>
             <div class="mt-4 flex items-center justify-end gap-2">
-              <button class="btn btn-ghost btn-sm text-xs text-amber-400" onclick="editCardInvoice('${card.id}', ${invoiceVal})">
+              <button class="btn btn-ghost btn-sm text-xs text-amber-400" onclick="editCardInvoice('${escapeHtml(card.id)}', ${invoiceVal})">
                 ${invoiceVal > 0 ? 'Editar Fatura' : 'Lançar Fatura'}
               </button>
             </div>
@@ -511,29 +599,38 @@ function renderFinCartao(container, fin) {
 
 // 4. ORÇAMENTO TAB
 function renderFinOrcamento(container, fin) {
+  const buckets = state.planBuckets || [];
+  const totalPct = buckets.reduce((sum, b) => sum + (Number(b.pct) || 0), 0);
+  const isValidSum = totalPct === 100;
+
   container.innerHTML = `
     <div class="surface-card p-6 max-w-3xl mx-auto">
-      <h4 class="text-base font-bold text-white mb-2 flex items-center gap-2">
-        <i data-lucide="pie-chart" class="w-5 h-5 text-amber-400"></i> Metodologia dos Potes (Orçamento Mensal)
-      </h4>
+      <div class="flex items-center justify-between gap-3 flex-wrap mb-2">
+        <h4 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="pie-chart" class="w-5 h-5 text-amber-400"></i> Metodologia dos Potes (Orçamento Mensal)
+        </h4>
+        <span class="badge ${isValidSum ? 'badge-green' : 'badge-red'}">
+          Total: ${totalPct}% ${isValidSum ? '✓' : '(ajuste para 100%)'}
+        </span>
+      </div>
       <p class="text-xs text-slate-400 mb-6">
         Defina como a receita do casal é distribuída (ex: 50% Essenciais, 20% Mesada/Lazer, 20% Investimentos e Reserva, 10% Metas).
       </p>
 
       <div class="space-y-4">
-        ${(state.planBuckets || []).map(bucket => {
+        ${buckets.map(bucket => {
           return `
             <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center justify-between gap-4">
               <div class="flex items-center gap-3">
-                <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background-color: ${bucket.color || '#38bdf8'}"></span>
+                <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background-color: ${escapeHtml(bucket.color || '#38bdf8')}"></span>
                 <div>
-                  <span class="font-semibold text-white text-sm block">${bucket.name}</span>
+                  <span class="font-semibold text-white text-sm block">${escapeHtml(bucket.name)}</span>
                   <span class="text-xs text-slate-500">${bucket.isSpending ? 'Gastos Diretos' : 'Poupança / Investimento'}</span>
                 </div>
               </div>
               <div class="flex items-center gap-4">
                 <div class="flex items-center gap-2 font-mono">
-                  <input type="number" min="0" max="100" value="${bucket.pct}" onchange="updateBucketPct('${bucket.id}', this.value)" class="form-control w-16 text-center py-1 text-sm bg-slate-800 border-slate-700">
+                  <input type="number" min="0" max="100" value="${bucket.pct}" onchange="updateBucketPct('${escapeHtml(bucket.id)}', this.value)" class="form-control w-16 text-center py-1 text-sm bg-slate-800 border-slate-700">
                   <span class="text-slate-400 font-bold">%</span>
                 </div>
               </div>
@@ -569,7 +666,7 @@ function renderFinMetas(container, fin) {
           <div class="surface-card p-6 flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between mb-3">
-                <span class="font-bold text-white text-base">${cof.name}</span>
+                <span class="font-bold text-white text-base">${escapeHtml(cof.name)}</span>
                 <span class="badge badge-green">${pct}%</span>
               </div>
               <div class="text-xs text-slate-400 mb-1">Acumulado:</div>
@@ -577,15 +674,15 @@ function renderFinMetas(container, fin) {
               <div class="text-xs text-slate-500 mb-4">Meta total: ${fmtMoney(target)}</div>
 
               <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden mb-4">
-                <div class="bg-emerald-400 h-2 rounded-full" style="width: ${pct}%"></div>
+                <div class="bg-emerald-400 h-2 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
               </div>
             </div>
 
             <div class="flex items-center justify-between pt-4 border-t border-slate-800">
-              <button class="btn btn-secondary btn-sm text-xs" onclick="addDepositToCofrinho('${cof.id}')">
+              <button class="btn btn-secondary btn-sm text-xs" onclick="addDepositToCofrinho('${escapeHtml(cof.id)}')">
                 <i data-lucide="plus-circle" class="w-3 h-3 text-emerald-400"></i> Guardar Valor
               </button>
-              <button class="btn btn-ghost btn-sm text-slate-500 hover:text-rose-400" onclick="deleteCofrinho('${cof.id}')">
+              <button class="btn btn-ghost btn-sm text-slate-500 hover:text-rose-400" onclick="deleteCofrinho('${escapeHtml(cof.id)}')" title="Excluir cofrinho" aria-label="Excluir cofrinho">
                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
               </button>
             </div>
@@ -604,18 +701,36 @@ function renderFinCharts() {
 
   if (!window.Chart) return;
 
-  // 1. Donut Chart
+  // 1. Donut Chart — soma avulsos + fixas/recorrentes + faturas de cartão (bate com "Gastos do Mês")
   if (donutCanvas) {
     if (finCategoryDonutChart) finCategoryDonutChart.destroy();
-    
-    // Agrupa despesas do mês por categoria
-    const monthEntries = (state.entries || []).filter(e => e.month === currentMonth && e.type === 'expense');
+
+    const actual = (state.monthActuals && state.monthActuals[currentMonth]) || {};
+    const recurOverrides = actual.recurOverrides || {};
     const catMap = {};
-    monthEntries.forEach(e => {
-      const c = e.category || 'Outros';
-      const val = Number(e.actual !== undefined ? e.actual : e.projected) || 0;
-      catMap[c] = (catMap[c] || 0) + val;
+
+    (state.entries || [])
+      .filter(e => e.month === currentMonth && e.type === 'expense')
+      .forEach(e => {
+        const c = e.category || 'Outros';
+        const val = Number(e.actual !== undefined ? e.actual : e.projected) || 0;
+        catMap[c] = (catMap[c] || 0) + val;
+      });
+
+    (state.recurring || []).forEach(r => {
+      if (r.active !== false) {
+        const c = r.category || 'Casa';
+        const val = recurOverrides[r.id] !== undefined ? Number(recurOverrides[r.id]) : Number(r.value || 0);
+        if (val > 0) catMap[c] = (catMap[c] || 0) + val;
+      }
     });
+
+    const cardTotal = (state.cardInvoices || [])
+      .filter(ci => ci.month === currentMonth)
+      .reduce((s, ci) => s + (Number(ci.value) || 0), 0);
+    if (cardTotal > 0) {
+      catMap['Cartão'] = (catMap['Cartão'] || 0) + cardTotal;
+    }
 
     const labels = Object.keys(catMap);
     const data = Object.values(catMap);
@@ -635,14 +750,21 @@ function renderFinCharts() {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          legend: { position: 'bottom', labels: { color: '#9ba1b6', boxWidth: 10, font: { size: 10 } } }
+          legend: { position: 'bottom', labels: { color: '#9ba1b6', boxWidth: 10, font: { size: 10 } } },
+          tooltip: {
+            callbacks: {
+              label: function(ctx) {
+                return ` ${ctx.label}: ${fmtMoney(ctx.raw)}`;
+              }
+            }
+          }
         },
         cutout: '70%'
       }
     });
   }
 
-  // 2. Bar Chart dos últimos 6 meses
+  // 2. Bar Chart dos últimos 6 meses (sem drift de fuso horário UTC)
   if (barCanvas) {
     if (finHistoryBarChart) finHistoryBarChart.destroy();
 
@@ -650,7 +772,7 @@ function renderFinCharts() {
     const months = [];
     for (let i = 5; i >= 0; i--) {
       const d = new Date(currY, currM - 1 - i, 1);
-      months.push(d.toISOString().slice(0, 7));
+      months.push(toLocalYearMonth(d));
     }
 
     const incomeData = [];
@@ -686,14 +808,26 @@ function renderFinCharts() {
   }
 }
 
-// Filtros & Ações
+// Filtros & Ações (não destroem o input de busca ao digitar)
 function finSearch(q) {
   finSearchQuery = q;
-  renderFinanceView();
+  renderFinEntriesList();
 }
 function filterFinOwner(owner) {
   finFilterOwner = owner;
-  renderFinanceView();
+  renderFinEntriesList();
+}
+function filterFinCategory(cat) {
+  finFilterCategory = cat;
+  renderFinEntriesList();
+}
+function deleteRecurring(id) {
+  if (confirm('Excluir esta despesa fixa?')) {
+    state.recurring = (state.recurring || []).filter(r => r.id !== id);
+    saveState();
+    showToast('Despesa fixa excluída', 'info');
+    renderFinanceView();
+  }
 }
 
 // Modais e Lógica de Cadastro
@@ -813,28 +947,78 @@ function resetMonthSalariesToDefault() {
   renderFinanceView();
 }
 
+function populateCategorySelect(selectEl, defaultCategory = 'Geral') {
+  if (!selectEl) return;
+  const catSet = new Set((state.rules || []).map(r => r.name));
+  if (defaultCategory) catSet.add(defaultCategory);
+  selectEl.innerHTML = Array.from(catSet)
+    .map(c => `<option value="${escapeHtml(c)}" ${c === defaultCategory ? 'selected' : ''}>${escapeHtml(c)}</option>`)
+    .join('');
+}
+
+function populateOwnerSelect(selectEl, selected = 'casal') {
+  if (!selectEl) return;
+  selectEl.innerHTML = `
+    <option value="casal" ${selected === 'casal' ? 'selected' : ''}>Casal (Conjunto)</option>
+    <option value="gus" ${selected === 'gus' ? 'selected' : ''}>${escapeHtml(state.name1)}</option>
+    <option value="maria" ${selected === 'maria' ? 'selected' : ''}>${escapeHtml(state.name2)}</option>
+  `;
+}
+
+function setEntryType(type) {
+  const field = document.getElementById('entryTypeField');
+  const btnExp = document.getElementById('btnEntryTypeExpense');
+  const btnInc = document.getElementById('btnEntryTypeIncome');
+  if (field) field.value = type;
+
+  if (type === 'income') {
+    if (btnInc) btnInc.className = 'py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+    if (btnExp) btnExp.className = 'py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition text-slate-400 hover:text-white';
+  } else {
+    if (btnExp) btnExp.className = 'py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition bg-rose-500/20 text-rose-300 border border-rose-500/30';
+    if (btnInc) btnInc.className = 'py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition text-slate-400 hover:text-white';
+  }
+}
+
 function openNewEntryModal() {
-  const name = prompt('Descrição do lançamento:');
-  if (!name) return;
-  const valStr = prompt('Valor (R$):');
-  const val = parseFloat(valStr) || 0;
-  if (val <= 0) return;
-  const owner = prompt(`Responsável (${state.name1} = gus, ${state.name2} = maria, Ambos = casal):`, 'casal') || 'casal';
+  const modal = document.getElementById('modalEntry');
+  if (!modal) return;
+  document.getElementById('entryForm')?.reset();
+  setEntryType('expense');
+  populateCategorySelect(document.getElementById('entryCategory'), 'Outros');
+  populateOwnerSelect(document.getElementById('entryOwner'), 'casal');
+  modal.classList.add('active');
+  if (window.lucide) lucide.createIcons();
+}
+
+function saveEntrySubmit(e) {
+  if (e) e.preventDefault();
+  const type = document.getElementById('entryTypeField')?.value || 'expense';
+  const name = document.getElementById('entryName')?.value.trim();
+  const val = parseFloat(document.getElementById('entryAmount')?.value) || 0;
+  const category = document.getElementById('entryCategory')?.value || 'Outros';
+  const owner = document.getElementById('entryOwner')?.value || 'casal';
+
+  if (!name || val <= 0) {
+    showToast('Informe a descrição e um valor válido', 'error');
+    return;
+  }
 
   if (!state.entries) state.entries = [];
   state.entries.push({
     id: uid(),
     name,
     month: currentMonth,
-    type: 'expense',
+    type,
     actual: val,
     projected: val,
-    owner: owner.toLowerCase().trim(),
-    category: 'Geral'
+    owner,
+    category
   });
 
   saveState();
-  showToast('Lançamento adicionado!', 'success');
+  closeModal('modalEntry');
+  showToast(type === 'income' ? 'Receita extra adicionada!' : 'Despesa adicionada!', 'success');
   renderFinanceView();
 }
 
@@ -848,62 +1032,81 @@ function deleteEntry(id) {
 }
 
 function openNewCardModal() {
-  const name = prompt('Nome do cartão (ex: Nubank, Itaú):');
-  if (!name) return;
-  const day = parseInt(prompt('Dia de fechamento da fatura (ex: 15):', '15'), 10) || 15;
-  const owner = prompt(`Titular (${state.name1} = gus, ${state.name2} = maria, Ambos = casal):`, 'casal') || 'casal';
+  const modal = document.getElementById('modalCard');
+  if (!modal) return;
+  document.getElementById('cardForm')?.reset();
+  populateOwnerSelect(document.getElementById('cardOwner'), 'casal');
+  modal.classList.add('active');
+  if (window.lucide) lucide.createIcons();
+}
+
+function saveCardSubmit(e) {
+  if (e) e.preventDefault();
+  const name = document.getElementById('cardName')?.value.trim();
+  const day = Math.min(31, Math.max(1, parseInt(document.getElementById('cardClosingDay')?.value, 10) || 15));
+  const owner = document.getElementById('cardOwner')?.value || 'casal';
+  const color = document.getElementById('cardColor')?.value || '#38bdf8';
+
+  if (!name) {
+    showToast('Informe o nome do cartão', 'error');
+    return;
+  }
 
   if (!state.cards) state.cards = [];
   state.cards.push({
     id: uid(),
     name,
     closingDay: day,
-    owner: owner.toLowerCase().trim(),
-    color: '#38bdf8'
+    owner,
+    color
   });
 
   saveState();
+  closeModal('modalCard');
   showToast('Cartão cadastrado!', 'success');
   renderFinanceView();
 }
 
-function openNewInvoiceModal() {
+function openNewInvoiceModal(preselectedCardId = null, preselectedVal = null) {
   if (!state.cards || state.cards.length === 0) {
     showToast('Cadastre um cartão primeiro!', 'error');
     return;
   }
-  const cardNames = state.cards.map((c, i) => `${i + 1} - ${c.name}`).join('\n');
-  const sel = prompt(`Escolha o cartão:\n${cardNames}`);
-  const idx = parseInt(sel, 10) - 1;
-  if (isNaN(idx) || !state.cards[idx]) return;
+  const modal = document.getElementById('modalInvoice');
+  if (!modal) return;
 
-  const card = state.cards[idx];
-  const valStr = prompt(`Valor da fatura de ${card.name} para ${currentMonth}:`);
-  const val = parseFloat(valStr) || 0;
+  const lbl = document.getElementById('invoiceMonthLabel');
+  if (lbl) lbl.textContent = `Referência: ${formatMonthYear(currentMonth)}`;
 
-  if (!state.cardInvoices) state.cardInvoices = [];
-  const existing = state.cardInvoices.find(ci => ci.cardId === card.id && ci.month === currentMonth);
-  if (existing) {
-    existing.value = val;
-  } else {
-    state.cardInvoices.push({
-      id: uid(),
-      cardId: card.id,
-      month: currentMonth,
-      value: val,
-      note: ''
-    });
+  const sel = document.getElementById('invoiceCardId');
+  if (sel) {
+    sel.innerHTML = state.cards
+      .map(c => `<option value="${escapeHtml(c.id)}" ${c.id === preselectedCardId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`)
+      .join('');
   }
 
-  saveState();
-  showToast('Fatura salva!', 'success');
-  renderFinanceView();
+  const amountEl = document.getElementById('invoiceAmount');
+  if (amountEl) {
+    amountEl.value = preselectedVal !== null && preselectedVal !== undefined ? preselectedVal : '';
+  }
+
+  modal.classList.add('active');
+  if (window.lucide) lucide.createIcons();
 }
 
 function editCardInvoice(cardId, currentVal) {
-  const valStr = prompt('Novo valor da fatura:', currentVal);
-  if (valStr === null) return;
-  const val = parseFloat(valStr) || 0;
+  openNewInvoiceModal(cardId, currentVal);
+}
+
+function saveInvoiceSubmit(e) {
+  if (e) e.preventDefault();
+  const cardId = document.getElementById('invoiceCardId')?.value;
+  const val = parseFloat(document.getElementById('invoiceAmount')?.value);
+
+  if (!cardId || isNaN(val) || val < 0) {
+    showToast('Informe um valor válido para a fatura', 'error');
+    return;
+  }
 
   if (!state.cardInvoices) state.cardInvoices = [];
   const existing = state.cardInvoices.find(ci => ci.cardId === cardId && ci.month === currentMonth);
@@ -912,7 +1115,7 @@ function editCardInvoice(cardId, currentVal) {
   } else {
     state.cardInvoices.push({
       id: uid(),
-      cardId: cardId,
+      cardId,
       month: currentMonth,
       value: val,
       note: ''
@@ -920,14 +1123,35 @@ function editCardInvoice(cardId, currentVal) {
   }
 
   saveState();
-  showToast('Fatura atualizada!', 'success');
+  closeModal('modalInvoice');
+  showToast('Fatura salva!', 'success');
   renderFinanceView();
 }
 
 function editRecurringValue(recurId, currentVal) {
-  const valStr = prompt(`Novo valor para ${currentMonth}:`, currentVal);
-  if (valStr === null) return;
-  const val = parseFloat(valStr) || 0;
+  const modal = document.getElementById('modalRecurringValue');
+  if (!modal) return;
+
+  const rec = (state.recurring || []).find(r => r.id === recurId);
+  const sub = document.getElementById('recurValSubtitle');
+  if (sub) {
+    sub.textContent = `Ajustar "${rec ? rec.name : 'Despesa'}" apenas para ${formatMonthYear(currentMonth)}.`;
+  }
+  document.getElementById('recurValId').value = recurId;
+  document.getElementById('recurValAmount').value = currentVal !== undefined ? currentVal : '';
+
+  modal.classList.add('active');
+  if (window.lucide) lucide.createIcons();
+}
+
+function saveRecurringValueSubmit(e) {
+  if (e) e.preventDefault();
+  const recurId = document.getElementById('recurValId')?.value;
+  const val = parseFloat(document.getElementById('recurValAmount')?.value);
+  if (!recurId || isNaN(val) || val < 0) {
+    showToast('Informe um valor válido', 'error');
+    return;
+  }
 
   if (!state.monthActuals) state.monthActuals = {};
   if (!state.monthActuals[currentMonth]) state.monthActuals[currentMonth] = {};
@@ -935,35 +1159,66 @@ function editRecurringValue(recurId, currentVal) {
 
   state.monthActuals[currentMonth].recurOverrides[recurId] = val;
   saveState();
+  closeModal('modalRecurringValue');
   showToast('Despesa fixa ajustada para este mês!', 'success');
   renderFinanceView();
 }
 
 function openNewRecurringModal() {
-  const name = prompt('Nome da despesa fixa (ex: Aluguel, Internet):');
-  if (!name) return;
-  const val = parseFloat(prompt('Valor padrão mensal:')) || 0;
-  const owner = prompt(`Responsável (${state.name1} = gus, ${state.name2} = maria, Ambos = casal):`, 'casal') || 'casal';
+  const modal = document.getElementById('modalRecurring');
+  if (!modal) return;
+  document.getElementById('recurringForm')?.reset();
+  populateCategorySelect(document.getElementById('recurCategory'), 'Casa');
+  populateOwnerSelect(document.getElementById('recurOwner'), 'casal');
+  modal.classList.add('active');
+  if (window.lucide) lucide.createIcons();
+}
+
+function saveRecurringSubmit(e) {
+  if (e) e.preventDefault();
+  const name = document.getElementById('recurName')?.value.trim();
+  const val = parseFloat(document.getElementById('recurAmount')?.value) || 0;
+  const category = document.getElementById('recurCategory')?.value || 'Casa';
+  const owner = document.getElementById('recurOwner')?.value || 'casal';
+
+  if (!name || val < 0) {
+    showToast('Informe o nome e um valor válido', 'error');
+    return;
+  }
 
   if (!state.recurring) state.recurring = [];
   state.recurring.push({
     id: uid(),
     name,
     value: val,
-    category: 'Casa',
-    owner: owner.toLowerCase().trim(),
+    category,
+    owner,
     active: true
   });
 
   saveState();
+  closeModal('modalRecurring');
   showToast('Despesa fixa cadastrada!', 'success');
   renderFinanceView();
 }
 
 function openNewCofrinhoModal() {
-  const name = prompt('Nome do Cofrinho ou Meta (ex: Viagem, Reforma):');
-  if (!name) return;
-  const target = parseFloat(prompt('Valor total da meta (R$):')) || 0;
+  const modal = document.getElementById('modalCofrinho');
+  if (!modal) return;
+  document.getElementById('cofrinhoForm')?.reset();
+  modal.classList.add('active');
+  if (window.lucide) lucide.createIcons();
+}
+
+function saveCofrinhoSubmit(e) {
+  if (e) e.preventDefault();
+  const name = document.getElementById('cofrinhoName')?.value.trim();
+  const target = parseFloat(document.getElementById('cofrinhoTarget')?.value) || 0;
+
+  if (!name) {
+    showToast('Informe o nome do cofrinho', 'error');
+    return;
+  }
 
   if (!state.cofrinhos) state.cofrinhos = [];
   state.cofrinhos.push({
@@ -974,25 +1229,47 @@ function openNewCofrinhoModal() {
   });
 
   saveState();
+  closeModal('modalCofrinho');
   showToast('Cofrinho criado!', 'success');
   renderFinanceView();
 }
 
 function addDepositToCofrinho(cofId) {
-  const val = parseFloat(prompt('Valor a guardar no cofrinho:')) || 0;
-  if (val <= 0) return;
+  const modal = document.getElementById('modalCofrinhoDeposit');
+  if (!modal) return;
+  const cof = (state.cofrinhos || []).find(c => c.id === cofId);
+  if (!cof) return;
+
+  document.getElementById('cofrinhoDepositForm')?.reset();
+  document.getElementById('depositCofrinhoId').value = cofId;
+  document.getElementById('depositDate').value = toLocalISODate();
+  const lbl = document.getElementById('depositCofrinhoLabel');
+  if (lbl) lbl.textContent = `Registrar aporte no cofrinho "${cof.name}".`;
+
+  modal.classList.add('active');
+  if (window.lucide) lucide.createIcons();
+}
+
+function saveCofrinhoDepositSubmit(e) {
+  if (e) e.preventDefault();
+  const cofId = document.getElementById('depositCofrinhoId')?.value;
+  const val = parseFloat(document.getElementById('depositAmount')?.value) || 0;
+  const date = document.getElementById('depositDate')?.value || toLocalISODate();
+
+  if (val <= 0) {
+    showToast('Informe um valor válido', 'error');
+    return;
+  }
 
   const cof = (state.cofrinhos || []).find(c => c.id === cofId);
   if (!cof) return;
   if (!cof.deposits) cof.deposits = [];
 
-  cof.deposits.push({
-    num: val,
-    date: new Date().toISOString().slice(0, 10)
-  });
+  cof.deposits.push({ num: val, date });
 
   saveState();
-  showToast('Depósito registrado no cofrinho! 🎉', 'success');
+  closeModal('modalCofrinhoDeposit');
+  showToast('Depósito registrado no cofrinho!', 'success');
   renderFinanceView();
 }
 

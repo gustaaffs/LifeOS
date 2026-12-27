@@ -261,7 +261,38 @@ function renderTravelView() {
           Nenhuma despesa encontrada para os filtros selecionados.
         </div>
       ` : `
-        <div class="overflow-x-auto">
+        <!-- Cards empilhados no mobile -->
+        <div class="md:hidden space-y-2.5">
+          ${filteredExpenses.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(e => {
+            const meta = getTripCategoryMeta(e.category);
+            const badgeClass = e.payer === 'gus' ? 'badge-gus' : e.payer === 'maria' ? 'badge-maria' : 'badge-casal';
+            const payerName = escapeHtml(e.payer === 'gus' ? state.name1 : e.payer === 'maria' ? state.name2 : 'Casal');
+            return `
+              <div class="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="font-medium text-white text-sm truncate">${escapeHtml(e.description || '—')}</div>
+                  ${e.notes ? `<div class="text-xs text-slate-400 truncate mt-0.5">${escapeHtml(e.notes)}</div>` : ''}
+                  <div class="flex items-center gap-1.5 mt-2 flex-wrap">
+                    <span class="badge ${badgeClass}">${payerName}</span>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium" style="background: ${meta.color}20; color: ${meta.color}; border: 1px solid ${meta.color}40">
+                      <i data-lucide="${meta.icon}" class="w-3 h-3"></i> ${escapeHtml(meta.label.split('/')[0].trim())}
+                    </span>
+                    <span class="text-[11px] text-slate-500 font-mono">${fmtDate(e.date)}</span>
+                  </div>
+                </div>
+                <div class="flex flex-col items-end gap-1 shrink-0">
+                  <span class="font-mono font-bold text-white text-sm">${fmtMoney(e.amount)}</span>
+                  <button class="btn btn-ghost btn-sm text-slate-500 hover:text-rose-400 p-1" onclick="deleteTripExpense('${escapeHtml(trip.id)}', '${escapeHtml(e.id)}')" title="Excluir gasto" aria-label="Excluir gasto">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <!-- Tabela no desktop -->
+        <div class="hidden md:block overflow-x-auto">
           <table class="w-full text-left border-collapse text-sm">
             <thead>
               <tr class="border-b border-slate-800 text-xs font-mono text-slate-400 uppercase">
@@ -274,17 +305,17 @@ function renderTravelView() {
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-800/60">
-              ${filteredExpenses.slice().reverse().map(e => {
+              ${filteredExpenses.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(e => {
                 const meta = getTripCategoryMeta(e.category);
                 const badgeClass = e.payer === 'gus' ? 'badge-gus' : e.payer === 'maria' ? 'badge-maria' : 'badge-casal';
-                const payerName = e.payer === 'gus' ? state.name1 : e.payer === 'maria' ? state.name2 : 'Casal';
+                const payerName = escapeHtml(e.payer === 'gus' ? state.name1 : e.payer === 'maria' ? state.name2 : 'Casal');
                 return `
                   <tr class="hover:bg-slate-800/20 transition-colors">
                     <td class="py-3 px-3 text-slate-400 font-mono text-xs whitespace-nowrap">${fmtDate(e.date)}</td>
-                    <td class="py-3 px-3 font-medium text-white">${e.description || '—'}${e.notes ? `<span class="block text-xs text-slate-400 font-normal">${e.notes}</span>` : ''}</td>
+                    <td class="py-3 px-3 font-medium text-white">${escapeHtml(e.description || '—')}${e.notes ? `<span class="block text-xs text-slate-400 font-normal">${escapeHtml(e.notes)}</span>` : ''}</td>
                     <td class="py-3 px-3 whitespace-nowrap">
                       <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium" style="background: ${meta.color}20; color: ${meta.color}; border: 1px solid ${meta.color}40">
-                        <i data-lucide="${meta.icon}" class="w-3 h-3"></i> ${meta.label}
+                        <i data-lucide="${meta.icon}" class="w-3 h-3"></i> ${escapeHtml(meta.label)}
                       </span>
                     </td>
                     <td class="py-3 px-3 whitespace-nowrap">
@@ -292,7 +323,7 @@ function renderTravelView() {
                     </td>
                     <td class="py-3 px-3 text-right font-mono font-bold text-white whitespace-nowrap">${fmtMoney(e.amount)}</td>
                     <td class="py-3 px-3 text-right whitespace-nowrap">
-                      <button class="btn btn-ghost btn-sm text-slate-400 hover:text-rose-400" onclick="deleteTripExpense('${trip.id}', '${e.id}')" title="Excluir gasto">
+                      <button class="btn btn-ghost btn-sm text-slate-400 hover:text-rose-400" onclick="deleteTripExpense('${escapeHtml(trip.id)}', '${escapeHtml(e.id)}')" title="Excluir gasto">
                         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                       </button>
                     </td>
@@ -599,7 +630,7 @@ function openNewTripExpenseModal(tripId) {
   const modal = document.getElementById('modalTripExpense');
   document.getElementById('tripExpenseForm').reset();
   document.getElementById('tripExpenseTripId').value = tripId;
-  document.getElementById('tripExpenseDate').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('tripExpenseDate').value = toLocalISODate();
   
   // Atualiza nomes de Gus e Maria no select
   const selectPayer = document.getElementById('tripExpensePayer');
@@ -636,7 +667,7 @@ function saveTripExpenseSubmit(e) {
     amount,
     category,
     payer,
-    date: date || new Date().toISOString().slice(0, 10),
+    date: date || toLocalISODate(),
     notes
   });
 

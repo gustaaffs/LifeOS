@@ -20,32 +20,103 @@ function hasGHConfig() {
   return !!(token && cfg.repo);
 }
 
+function utf8ToBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function base64ToUtf8(b64) {
+  const binary = atob(b64.replace(/\s+/g, ''));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new TextDecoder('utf-8').decode(bytes);
+}
+
+function setSyncSpinning(spinning) {
+  document.querySelectorAll('[data-sync-icon]').forEach(icon => {
+    icon.classList.toggle('animate-spin', spinning);
+  });
+}
+
 function updateSyncIndicator(status, text) {
   const dot = document.getElementById('syncDot');
   const label = document.getElementById('syncText');
-  const mobileBtn = document.getElementById('syncBtnMobile');
+  const pushBtns = document.querySelectorAll('[data-push-btn]');
 
   if (!dot || !label) return;
 
   dot.className = 'w-2 h-2 rounded-full transition-all duration-300 ';
-  
+
+  const dirty = typeof isDirty === 'function' && isDirty();
+  pushBtns.forEach(btn => {
+    btn.classList.toggle('ring-1', dirty && hasGHConfig());
+    btn.classList.toggle('ring-amber-400/60', dirty && hasGHConfig());
+  });
+
   if (status === 'syncing') {
     dot.className += 'bg-amber-400 animate-pulse';
     label.textContent = text || 'Sincronizando...';
-    if (mobileBtn) mobileBtn.classList.add('opacity-70', 'animate-spin');
+    setSyncSpinning(true);
+  } else if (status === 'dirty' || (status === 'saved' && dirty && hasGHConfig())) {
+    dot.className += 'bg-amber-400 shadow-[0_0_8px_rgba(245,158,11,0.5)]';
+    label.textContent = text || (hasGHConfig() ? 'Não enviado' : 'Salvo local');
+    setSyncSpinning(false);
   } else if (status === 'saved') {
     dot.className += 'bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.5)]';
     label.textContent = text || (hasGHConfig() ? 'Sincronizado' : 'Salvo local');
-    if (mobileBtn) mobileBtn.classList.remove('opacity-70', 'animate-spin');
+    setSyncSpinning(false);
+  } else if (status === 'remote-newer') {
+    dot.className += 'bg-sky-400 animate-pulse';
+    label.textContent = text || 'Novidade no GitHub';
+    setSyncSpinning(false);
   } else if (status === 'error') {
     dot.className += 'bg-rose-500';
     label.textContent = text || 'Erro sync';
-    if (mobileBtn) mobileBtn.classList.remove('opacity-70', 'animate-spin');
+    setSyncSpinning(false);
   } else {
     dot.className += 'bg-slate-400';
     label.textContent = text || 'Local';
-    if (mobileBtn) mobileBtn.classList.remove('opacity-70', 'animate-spin');
+    setSyncSpinning(false);
   }
+}
+
+// Verificação silenciosa de atualização remota ao abrir o app
+async function checkRemoteUpdateSilent() {
+  if (!hasGHConfig() || !navigator.onLine) return false;
+  const lastSha = localStorage.getItem(GH_LAST_SHA_KEY);
+  if (!lastSha) return false;
+
+  try {
+    const token = localStorage.getItem(GH_TOKEN_KEY) || '';
+    const cfg = getGHConfig();
+    const [owner, repo] = cfg.repo.split('/');
+    const branch = cfg.branch || 'main';
+    const file = cfg.file || 'data.json';
+
+    const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${file}?ref=${branch}`, {
+      headers: {
+        Authorization: 'token ' + token,
+        Accept: 'application/vnd.github.v3+json'
+      }
+    });
+    if (!res.ok) return false;
+    const json = await res.json();
+    if (json.sha && json.sha !== lastSha) {
+      updateSyncIndicator('remote-newer', 'Atualização no GitHub');
+      showToast('Há dados mais novos no GitHub. Clique em "Puxar" para atualizar.', 'info');
+      return true;
+    }
+  } catch (e) {
+    // Falha silenciosa quando offline
+  }
+  return false;
 }
 
 // Puxar dados do GitHub
@@ -56,6 +127,13 @@ async function pullFromGitHub(silent = false) {
   if (!token || !cfg.repo) {
     if (!silent) showToast('Configure o Token e Repositório nas Configurações', 'error');
     return false;
+  }
+
+  if (!silent && isDirty()) {
+    const proceed = confirm(
+      'Você tem alterações locais que ainda não foram enviadas para o GitHub.\n\nPuxar agora vai sobrescrever seus dados locais. Deseja continuar?'
+    );
+    if (!proceed) return false;
   }
 
   updateSyncIndicator('syncing', 'Baixando do GitHub...');
@@ -76,17 +154,18 @@ async function pullFromGitHub(silent = false) {
     }
 
     const json = await res.json();
-    // Decodifica UTF-8 base64 com segurança
-    const decodedStr = decodeURIComponent(escape(atob(json.content.replace(/\n/g, ''))));
+    const decodedStr = base64ToUtf8(json.content || '');
     const remoteData = JSON.parse(decodedStr);
 
     state = Object.assign(defaultState(), remoteData);
-    saveState();
-    
+    if (json.sha) {
+      localStorage.setItem(GH_LAST_SHA_KEY, json.sha);
+    }
+    saveState({ fromSync: true });
+
     updateSyncIndicator('saved', 'Atualizado do GitHub');
-    if (!silent) showToast('Dados atualizados com sucesso do GitHub! ✨', 'success');
-    
-    // Dispara recarregamento da interface
+    if (!silent) showToast('Dados atualizados com sucesso do GitHub!', 'success');
+
     window.dispatchEvent(new CustomEvent('lifeos-render-all'));
     return true;
   } catch (err) {
@@ -130,9 +209,21 @@ async function pushToGitHub(silent = false) {
       console.warn('Não foi possível obter SHA existente, tentando criar:', e);
     }
 
+    // Detectar se o arquivo remoto mudou desde o último pull/push local
+    const lastSha = localStorage.getItem(GH_LAST_SHA_KEY);
+    if (!silent && currentSha && lastSha && currentSha !== lastSha) {
+      const force = confirm(
+        'Atenção: o data.json no GitHub foi alterado por outro dispositivo desde sua última sincronização.\n\nEnviar agora vai sobrescrever a versão remota. Clique em Cancelar para usar "Puxar" primeiro.'
+      );
+      if (!force) {
+        updateSyncIndicator('remote-newer', 'Conflito evitado');
+        return false;
+      }
+    }
+
     // 2. Codificar JSON em Base64 UTF-8 seguro
     const jsonStr = JSON.stringify(state, null, 2);
-    const encodedContent = btoa(unescape(encodeURIComponent(jsonStr)));
+    const encodedContent = utf8ToBase64(jsonStr);
 
     // 3. Fazer PUT commit
     const putBody = {
@@ -159,8 +250,14 @@ async function pushToGitHub(silent = false) {
       throw new Error(errData.message || `Erro HTTP ${putRes.status}`);
     }
 
+    const putJson = await putRes.json().catch(() => ({}));
+    if (putJson.content && putJson.content.sha) {
+      localStorage.setItem(GH_LAST_SHA_KEY, putJson.content.sha);
+    }
+    clearDirty();
+
     updateSyncIndicator('saved', 'GitHub Atualizado');
-    if (!silent) showToast('Sincronizado e salvo no GitHub! ✓', 'success');
+    if (!silent) showToast('Sincronizado e salvo no GitHub!', 'success');
     return true;
   } catch (err) {
     console.error('Erro ao enviar para o GitHub:', err);
@@ -179,7 +276,7 @@ async function loadInitialDataJsonIfEmpty() {
       if (res.ok) {
         const initialJson = await res.json();
         state = Object.assign(defaultState(), initialJson);
-        saveState();
+        saveState({ fromSync: true });
         console.log('Dados iniciais carregados com sucesso do data.json local');
         window.dispatchEvent(new CustomEvent('lifeos-render-all'));
       }
@@ -196,12 +293,12 @@ function exportDataBackup() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `lifeos-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `lifeos-backup-${toLocalISODate()}.json`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  showToast('Backup exportado com sucesso! 📁', 'success');
+  showToast('Backup exportado com sucesso!', 'success');
 }
 
 // Importar Backup de arquivo .json
@@ -216,7 +313,7 @@ function importDataBackup(event) {
       if (typeof parsed === 'object' && parsed !== null) {
         state = Object.assign(defaultState(), parsed);
         saveState();
-        showToast('Dados restaurados com sucesso! ✨', 'success');
+        showToast('Dados restaurados com sucesso!', 'success');
         window.dispatchEvent(new CustomEvent('lifeos-render-all'));
       } else {
         throw new Error('Arquivo com formato inválido');
@@ -227,4 +324,3 @@ function importDataBackup(event) {
   };
   reader.readAsText(file);
 }
-
